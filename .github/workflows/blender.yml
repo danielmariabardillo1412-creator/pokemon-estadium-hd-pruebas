@@ -1,0 +1,33 @@
+name: Blender de la plaza inicial
+on:
+  push:
+    paths:
+      - "scripts/**"
+      - ".github/workflows/blender.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  reconstruir:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar Blender
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends blender
+          blender --version | head -n 1
+      - name: Reconstruir en un entorno limpio
+        run: |
+          mkdir -p salida
+          blender --background --factory-startup --disable-autoexec --python-exit-code 3 --threads 2 --python scripts/construir_plaza.py -- "${PWD}/salida"
+          test -s salida/modelo/Plaza_Inicial.blend
+          test -s salida/vistas/Plaza_Inicial.png
+          test -s salida/modelo/Resumen.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plaza-editable-y-render
+          path: salida/
+          if-no-files-found: error
+          retention-days: 7

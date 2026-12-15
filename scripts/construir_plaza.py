@@ -1,0 +1,274 @@
+import bpy, math, sys, json, random
+from pathlib import Path
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+A=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
+root=Path(A[0]) if A else Path.cwd()
+bpy.ops.wm.read_factory_settings(use_empty=True)
+sc=bpy.context.scene
+F=math
+rng=random.Random(920)
+C={}
+def collection(name):
+ if name not in C:
+  C[name]=bpy.data.collections.new(name);sc.collection.children.link(C[name])
+ return C[name]
+group='01 Isla y agua'
+def move(o,n,m=None):
+ o.name=n
+ col=collection(group)
+ if o not in col.objects.values():col.objects.link(o)
+ for x in list(o.users_collection):
+  if x!=col:x.objects.unlink(o)
+ if m:o.data.materials.append(m)
+ return o
+def mat(n,v,r=.64,metal=0,emit=0):
+ m=bpy.data.materials.new(n);m.diffuse_color=(*v,1);m.use_nodes=True
+ p=next(x for x in m.node_tree.nodes if x.type=='BSDF_PRINCIPLED');p.inputs['Base Color'].default_value=(*v,1);p.inputs['Roughness'].default_value=r;p.inputs['Metallic'].default_value=metal
+ p.inputs['Emission Color'].default_value=(*v,1);p.inputs['Emission Strength'].default_value=emit
+ return m
+grass=mat('Hierba profunda',(.22,.37,.075));cliff=mat('Estrato de arcilla',(.24,.159,.088));sand=mat('Piedra de costa',(.44,.347,.206));path=mat('Baldosa de caliza',(.65,.59,.46));edges=mat('Bordillo de piedra',(.77,.71,.55));green=mat('Cesped de campo',(.23,.48,.082))
+shade=[mat('Follaje '+str(i),c) for i,c in enumerate(((.14,.32,.053),(.21,.41,.072),(.31,.52,.094),(.32,.43,.075)))]
+wood=mat('Madera',(.18,.086,.036));white=mat('Piedra blanca',(.77,.77,.641));trim=mat('Zocalo calizo',(.55,.55,.44));gold=mat('Techo amarillo',(.97,.63,.036),.35,.49)
+glz=mat('Cristal azul humo',(.035,.22,.33),.23,.41);light=mat('Cristal verde suave',(.33,.51,.22),.29,.19,.16)
+turq=mat('Ceramica de laboratorio',(.238,.54,.56),.45,.14);brick=mat('Baldosa oxido roja',(.53,.13,.048),.54)
+purple=mat('Cubierta ciruela',(.36,.17,.48),.43);lilac=mat('Muro lavanda',(.68,.42,.71));teal=mat('Pabellon turquesa',(.045,.61,.41),.45);navy=mat('Azul marino',(.073,.22,.43),.39)
+black=mat('Marco grafito',(.047,.054,.054),.57);castle=mat('Piedra carbon del castillo',(.203,.204,.167))
+ocean=mat('Agua de la bahia',(.045,.235,.43),.27,.20);nn=ocean.node_tree.nodes;ll=ocean.node_tree.links
+noise=nn.new('ShaderNodeTexNoise');noise.inputs['Scale'].default_value=12;noise.inputs['Detail'].default_value=3
+co=nn.new('ShaderNodeTexCoord');ll.new(co.outputs['Object'],noise.inputs[0]);bu=nn.new('ShaderNodeBump');bu.inputs['Distance'].default_value=.040;bu.inputs['Strength'].default_value=.18;ll.new(noise.outputs['Fac'],bu.inputs['Height']);ll.new(bu.outputs[0],next(n for n in nn if n.type=='BSDF_PRINCIPLED').inputs['Normal'])
+foam=mat('Agua somera',(.079,.380,.48),.42);line=mat('Rayas de cal',(.89,.88,.62))
+def mesh(n,vs,fs,m,bev=0,sm=False):
+ d=bpy.data.meshes.new(n);d.from_pydata(vs,[],fs);d.update();o=bpy.data.objects.new(n,d);collection(group).objects.link(o);d.materials.append(m)
+ if bev:
+  mo=o.modifiers.new('Bisel ligero','BEVEL');mo.width=bev;mo.segments=2
+ if sm:
+  for p in d.polygons:p.use_smooth=True
+ return o
+def box(n,x,y,z,a,b,h,m,bev=.055):
+ bpy.ops.mesh.primitive_cube_add(size=1,location=(x,y,z+h/2));o=bpy.context.object;o.dimensions=(a,b,h);bpy.ops.object.transform_apply(location=False,rotation=False,scale=True);move(o,n,m)
+ if bev:
+  mo=o.modifiers.new('Canto','BEVEL');mo.width=bev;mo.segments=2
+ return o
+def ell(n,x,y,rings,m,N=64,sm=False):
+ Q=[(x+a*math.cos(k*math.tau/N),y+b*math.sin(k*math.tau/N),z) for z,a,b in rings for k in range(N)]
+ fs=[tuple(range(N-1,-1,-1)),tuple(range(len(Q)-N,len(Q)))]+[(i+j,i+(j+1)%N,i+(j+1)%N+N,i+j+N) for i in range(0,len(Q)-N,N) for j in range(N)]
+ return mesh(n,Q,fs,m,0,sm)
+def ball(n,x,y,z,scale,m,sub=2):
+ bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=sub,radius=1,location=(x,y,z));o=bpy.context.object;o.scale=scale;move(o,n,m)
+ for p in o.data.polygons:p.use_smooth=True
+ return o
+def wire(n,p,r,m):
+ d=bpy.data.curves.new(n,'CURVE');d.dimensions='3D';d.bevel_depth=r;d.bevel_resolution=1
+ s=d.splines.new('POLY');s.points.add(len(p)-1)
+ for z,v in zip(s.points,p):z.co=(*v,1)
+ o=bpy.data.objects.new(n,d);collection(group).objects.link(o);d.materials.append(m);return o
+def sign(n,text,x,y,z,size,m,flat=False):
+ d=bpy.data.curves.new(n,'FONT');d.body=text;d.size=size;d.align_x='CENTER';d.extrude=.013;d.bevel_depth=.004
+ o=bpy.data.objects.new(n,d);collection(group).objects.link(o);d.materials.append(m);o.location=(x,y,z);o.rotation_euler.x=0 if flat else math.pi/2
+ return o
+def ringpath(n,x,y,z,rx,ry,r,m,N=64):
+ return wire(n,[(x+rx*math.cos(k*math.tau/N),y+ry*math.sin(k*math.tau/N),z) for k in range(N+1)],r,m)
+def smooth(pts,steps=12):
+ ps=[Vector(p) for p in pts];Q=[]
+ for i in range(len(ps)-1):
+  A=ps[max(0,i-1)];B=ps[i];C=ps[i+1];D=ps[min(len(ps)-1,i+2)]
+  for j in range(steps):
+   u=j/steps;Q.append(.5*((2*B)+(-A+C)*u+(2*A-5*B+4*C-D)*u*u+(-A+3*B-3*C+D)*u*u*u))
+ return Q+[ps[-1]]
+roads=[]
+def walk(n,center,w,material=path,border=True,hill=None):
+ p=smooth(center);V=[];E=[]
+ for i,v in enumerate(p):
+  u=p[min(i+1,len(p)-1)]-p[max(i-1,0)];u.z=0;u.normalize()
+  T=Vector((-u.y,u.x,0))*w*.5
+  for edge in (v-T,v+T):
+   if hill:
+    h,*_=hill.ray_cast(Vector((edge.x,edge.y,6)),Vector((0,0,-1)),7)
+    edge.z=max(.104,h.z+.048) if h is not None else .104
+   V.append(tuple(edge))
+ for i in range(len(p)-1):E.append((2*i,2*i+1,2*i+3,2*i+2))
+ o=mesh(n,V,E,material);s=o.modifiers.new('Cuerpo de camino','SOLIDIFY');s.thickness=.085
+ if border:
+  wire(n+' | bordes',[v for v in V[::2]],.036,edges)
+  wire(n+' | bordes',[v for v in V[1::2]],.036,edges)
+ roads.append(p)
+ return p
+# One continuous outline with the two southern headlands.
+box('Bahia',0,0,-.96,160,160,.12,ocean,0)
+N=112
+outline=[]
+for i in range(N):
+ a=i*math.tau/N
+ R=1+.069*math.cos(3*a-.45)+.048*math.sin(5*a+.70)+.024*math.cos(8*a)+.20*math.exp(-((math.atan2(math.sin(a+.43),math.cos(a+.43)))/.39)**2)
+ outline.append((17.0*R*math.cos(a),.25+10.5*R*math.sin(a)))
+rings=[]
+for zz,sx,offset in ((-.86,1.035,-.028),(-.49,1.009,.030),(-.12,1.,.017),(.03,.985,.007)):
+ rings.append([(x*sx,y*sx,zz+offset*math.sin(i*1.19)) for i,(x,y) in enumerate(outline)])
+V=[j for p in rings for j in p]
+faces=[tuple(range(N-1,-1,-1)),tuple(range(3*N,4*N))]+[(i*N+j,i*N+(j+1)%N,(i+1)*N+(j+1)%N,(i+1)*N+j) for i in range(3) for j in range(N)]
+island=mesh('Isla con tres bandas de costa',V,faces,grass,.034);island.data.materials.append(cliff);island.data.materials.append(sand)
+for p in island.data.polygons:
+ if p.index!=1:p.material_index=1 if p.index<2+N else 2
+ringpath('Contorno de agua somera',0,.25,-.816,1,1,.04,foam,N=16).hide_render=True
+wire('Rompiente clara',[ (x*1.04,y*1.04,-.817) for x,y in outline+outline[:1]],.040,foam)
+ell('Islote de la bahia',7,-11.25,[(-.86,1.38,.6),(-.74,1.28,.53),(-.65,.91,.44)],grass,22)
+# Buildings are distinct blocks at the positions read in the original view.
+group='02 Estadio central'
+sx,sy=-.60,2.50
+ell('Plataforma circular del estadio',sx,sy,[(.03,5.90,4.87),(.17,5.90,4.87),(.35,5.64,4.60)],trim,88)
+ell('Basamento del recinto',sx,sy,[(.30,5.11,4.15),(.55,5.22,4.23),(.94,5.22,4.23)],white,80)
+ell('Cuerpo abombado de estadio',sx,sy,[(.90,5.16,4.17),(1.35,5.19,4.18),(2.12,5.13,4.07),(2.91,4.79,3.83),(3.36,4.50,3.54),(3.67,4.31,3.38)],white,96,True)
+for z,r,d,material in ((.89,5.19,4.20,trim),(2.12,5.15,4.10,trim),(3.51,4.48,3.55,trim),(3.71,4.32,3.40,black)):
+ ringpath('Anillo exterior del estadio',sx,sy,z,r,d,.042,material,N=96)
+for j in range(22):
+ a=j*math.tau/22
+ ps=[(sx+r*math.cos(a),sy+q*math.sin(a),z) for z,r,q in ((.89,5.19,4.20),(1.35,5.21,4.20),(2.12,5.15,4.10),(2.91,4.81,3.85),(3.59,4.46,3.51))]
+ wire('Nervio de la envolvente',ps,.029,trim)
+dome=[]
+for i in range(16):
+ a=math.pi/2*(i/15)
+ dome.append((3.72+1.91*math.sin(a),max(.04,4.27*math.cos(a)),max(.04,3.33*math.cos(a))))
+ell('Cupula dorada',sx,sy,dome,gold,96,True)
+for i in range(20):
+ a=i*math.tau/20;wire('Junta de la cubierta',[(sx+r*math.cos(a),sy+q*math.sin(a),z+.009) for z,r,q in dome],.017,gold)
+box('Alero del acceso',sx,sy-4.39,1.05,3.79,.88,.112,trim)
+for i in range(5):box('Acceso acristalado del estadio',sx+(i-2)*.61,sy-4.36,.27,.54,.111,.79,glz,.03)
+sign('Rotulo Stadium','STADIUM',sx,sy-4.23,1.32,.76,navy)
+group='03 Laboratorio'
+x,y=-10.4,.74
+box('Laboratorio | basamento',x,y,.04,5.16,3.24,.22,trim)
+box('Laboratorio | volumen bajo',x,y,.22,4.87,2.87,1.09,turq)
+box('Laboratorio | segundo nivel',x,y+.12,1.25,4.44,2.60,.69,white)
+box('Laboratorio | cornisa',x,y+.12,1.90,4.68,2.75,.15,turq)
+for i in range(5):box('Laboratorio | ventanal',x+(i-2)*.76,y-1.339,.58,.67,.085,.38,glz,.026)
+for i in (-1,1):box('Laboratorio | equipo de cubierta',x+i*1.51,y+.42,2.05,.70,.65,.26,trim)
+ell('Observatorio | anillo',x-.49,y+.26,[(2.03,1.04,.98),(2.32,1.04,.98)],turq,36)
+ball('Observatorio | cupula',x-.49,y+.26,2.56,(.91,.91,.83),white,3)
+ringpath('Observatorio | junta',x-.49,y+.26,2.42,.90,.90,.027,turq,48)
+sign('Rotulo laboratorio','LABORATORIO',x,y-1.32,1.48,.35,navy)
+group='04 Torre de la consola'
+gx,gy=10.4,4.97
+ell('Terraza elevada de la consola',gx,gy,[(.02,3.4,2.60),(.48,3.15,2.53),(1.44,2.70,2.11),(2.02,2.20,1.84),(2.12,2.26,1.88)],sand,44)
+ell('Suelo circular superior',gx,gy,[(2.07,2.18,1.81),(2.19,2.18,1.81)],path,42)
+box('Consola | apoyo',gx,gy,2.19,2.46,1.10,.23,trim)
+box('Consola | carcasa gris',gx,gy,2.35,2.46,.92,3.34,white,.21)
+box('Consola | marco de pantalla',gx,gy-.491,3.74,2.03,.168,1.57,black,.13)
+box('Consola | pantalla verde',gx,gy-.588,3.94,1.71,.031,1.19,light,.085)
+box('Consola | cruceta horizontal',gx-.63,gy-.489,3.05,.50,.097,.171,black,.043)
+box('Consola | cruceta vertical',gx-.63,gy-.492,2.88,.17,.096,.50,black,.043)
+for i in range(2):ball('Consola | boton',gx+.41+i*.39,gy-.51,3.05+i*.123,(.131,.071,.131),brick,2)
+for i in range(3):box('Consola | rejilla',gx-.20+i*.15,gy-.47,2.68,.084,.085,.155,black,.013)
+group='05 Club de minijuegos'
+def kiosk(n,x,y,r,M,roof,cone):
+ ell(n+' | base',x,y,[(.04,r*1.17,r*1.09),(.17,r*1.18,r*1.10),(.25,r*1.025,r*.90)],trim,24)
+ ell(n+' | cuerpo',x,y,[(.22,r,r*.87),(1.43,r,r*.87)],M,30)
+ ell(n+' | cubierta',x,y,[(1.36,r*1.15,r),(1.55,r*1.17,r),(2.55 if cone else 2.01,r*.09 if cone else r*.77,r*.08 if cone else r*.69)],roof,32,not cone)
+ box(n+' | puerta',x,y-r*.88,.25,r*.65,.12,.87,glz,.07)
+ for a in (-.6,.6):box(n+' | ventana',x+a*r,y-r*.72,.70,r*.22,.078,.35,white,.025)
+kiosk('Pabellon lavanda',.70,-5.34,1.28,lilac,gold,True)
+kiosk('Pabellon jade',3.65,-4.55,1.12,teal,purple,False)
+kiosk('Pabellon amarillo',5.55,-6.59,.78,white,gold,True)
+kiosk('Cabina violeta',2.45,-6.97,.78,purple,navy,True)
+sign('Rotulo minijuegos','MINIJUEGOS',2.7,-8.13,.089,.42,navy,True)
+group='06 Cancha exterior'
+fx,fy=11.14,-3.44
+ell('Cesped de la cancha',fx,fy,[(.045,4.55,3.06),(.115,4.61,3.11),(.162,4.43,2.95)],green,60)
+ringpath('Borde de la cancha',fx,fy,.17,4.46,3.01,.066,wood,N=64)
+ringpath('Circulo de la cancha',fx,fy,.17,1.18,1.18,.023,line,N=56)
+wire('Linea central',[(fx,fy-2.2,.175),(fx,fy+2.2,.175)],.026,line)
+for side in (-1,1):
+ x=fx+side*2.7
+ for j in range(2):box('Banco exterior',x,fy+side*.8+j*.31,.16,.93,.20,.17,wood,.03)
+group='07 Palacio y torre del fondo'
+x,y=-7.65,-6.03
+box('Palacio | base',x,y,.04,3.91,2.65,.16,trim)
+box('Palacio | salon',x,y,.20,3.65,2.39,1.14,white)
+for i in range(4):box('Palacio | ventana',x+(i-1.5)*.69,y-1.216,.48,.45,.078,.54,glz)
+# Roof ridges, no textures sourced from game data.
+def gable(n,x,y,z,w,d,h,m):
+ Q=[(x-w/2,y-d/2,z),(x+w/2,y-d/2,z),(x,y-d/2,z+h),(x-w/2,y+d/2,z),(x+w/2,y+d/2,z),(x,y+d/2,z+h)]
+ return mesh(n,Q,[(0,1,2),(3,5,4),(0,3,4,1),(1,4,5,2),(2,5,3,0)],m,.017)
+gable('Palacio | tejado rojo',x,y,1.30,3.91,2.65,.69,brick)
+box('Palacio | aguja central',x,y,1.13,.66,.80,1.42,white)
+ell('Palacio | tejadillo de aguja',x,y,[(2.53,.429,.452),(3.17,.045,.045)],brick,16)
+# Back-left dark tower on a hill, visible as a distant landmark.
+hillobj=ell('Cerro del castillo',-10.8,6.51,[(.04,4.33,2.96),(.40,3.97,2.77),(1.73,2.67,2.03),(2.64,1.64,1.32)],grass,33)
+for i,(x,y,r,h) in enumerate(((-11,6.61,1.04,2.67),(-10.22,6.39,.75,2.02),(-11.67,6.22,.72,1.98))):
+ ell('Torre oscura al fondo',x,y,[(2.56,r,r),(2.7,r,r),(2.56+h,r*.95,r*.95),(2.69+h,r*1.05,r*1.05)],castle,12)
+ for j in range(8):
+  a=j*math.tau/8;box('Merlon oscuro',x+.81*r*math.cos(a),y+.81*r*math.sin(a),2.65+h,.32,.32,.35,castle,.034)
+ for j in range(2):box('Tronera ambar',x,y-r*.961,2.83+j*.57,.13,.07,.29,gold,.025)
+group='08 Plaza y recorridos'
+ell('Plaza central',-.65,-2.62,[(.04,4.27,2.54),(.092,4.27,2.54)],path,72)
+for r in (1.0,1.08):ringpath('Incrustacion de la plaza',-.65,-2.61,.099,r,r,.016,trim)
+walk('Avenida lateral al laboratorio',[(-.74,-2.62,.105),(-5.43,-2.22,.10),(-8.57,-1.80,.105),(-10.41,-.75,.11)],1.25)
+walk('Paseo a minijuegos',[(-.65,-3.61,.105),(-.31,-4.37,.102),(2.82,-5.79,.102),(3.41,-7.16,.104),(5.5,-7.99,.105)],.88)
+walk('Paseo a palacio',[(-2.87,-3.00,.103),(-5.30,-3.73,.106),(-6.60,-5.04,.101),(-7.59,-4.80,.104)],1.09)
+walk('Paseo perimetral al campo',[(1.33,-2.41,.10),(4.20,-2.17,.106),(6.61,-2.0,.102),(8.03,-1.93,.105)],.98)
+ramp=walk('Puente ascendente a la Game Boy',[(2.18,-2.41,.104),(4.85,-1.90,.32),(6.87,-.25,.78),(8.62,2.09,1.40),(9.52,3.57,2.15),(10.36,4.00,2.202)],1.45)
+for i in (15,23,31,40,47):
+ a=ramp[i]
+ box('Pila de puente',a.x,a.y,.012,.50,.49,a.z-.058,trim,.08)
+for s in (-1,1):
+ U=[]
+ for i,p in enumerate(ramp):
+  Q=ramp[min(i+1,len(ramp)-1)]-ramp[max(i-1,0)];Q.z=0;Q.normalize();t=Vector((-Q.y,Q.x,0))*.73*s
+  if i%7==2:box('Barrote de viaducto',p.x+t.x,p.y+t.y,p.z,.062,.062,.275,trim,.014)
+  U.append(tuple(p+t+Vector((0,0,.26))))
+ wire('Pasamanos de viaducto',U,.038,trim)
+hilltree=BVHTree.FromPolygons([v.co.copy() for v in hillobj.data.vertices],[tuple(p.vertices) for p in hillobj.data.polygons])
+walk('Camino blanco del castillo',[(-12.0,2.15,.10),(-13.2,3.8,.10),(-13.62,5.17,.10),(-12.93,6.10,.10),(-12.20,6.40,.10),(-11.85,5.79,.10)],.73,hill=hilltree)
+walk('Entrada desde el paseo de mar',[(-13.,-4.80,.105),(-10.30,-4.28,.102),(-6.29,-3.52,.101),(-2.19,-3.30,.104)],1.40)
+group='09 Arboles y mobiliario'
+pads=[(sx,sy,5.7,4.75),(-10.4,.74,2.9,1.9),(gx,gy,3.55,2.7),(fx,fy,4.7,3.28),(-10.8,6.51,4.48,3.04),(-7.65,-6.03,2.3,1.69),(-.65,-2.62,4.42,2.7),(.7,-5.34,1.62,1.45),(3.65,-4.55,1.49,1.32),(5.55,-6.59,1.0,.85),(2.45,-6.97,1.03,.91)]
+def inside(x,y):
+ parity=False
+ for (xa,ya),(xb,yb) in zip(outline,outline[1:]+outline[:1]):
+  if (ya>y)!=(yb>y) and x<(xb-xa)*(y-ya)/(yb-ya)+xa:parity=not parity
+ return parity
+def tree(x,y,z,size,j):
+ h=size*.73
+ ell('Tronco',x,y,[(z,size*.056,size*.057),(z+h,size*.037,size*.036)],wood,7)
+ ball('Copa de arbol',x,y,z+h,(size*.42,size*.35,size*.67),shade[j%4])
+ used.append((x,y))
+used=[]
+for j in range(1150):
+ x=rng.uniform(-15.9,15.95);y=rng.uniform(-9.65,8.85)
+ if not inside(x*1.064,y*1.064):continue
+ if any(((x-A)/U)**2+((y-B)/V)**2<1 for A,B,U,V in pads):continue
+ if any((p.x-x)**2+(p.y-y)**2<.87**2 for r in roads for p in r[::3]):continue
+ if any((u-x)**2+(v-y)**2<.44**2 for u,v in used):continue
+ tree(x,y,.035,rng.uniform(.41,1.18),j)
+ if len(used)>=136:break
+for j,(x,y) in enumerate(((-2.4,-3.4),(1.6,-3.6),(-4.5,-2.7),(-6.9,-2.66),(1.65,-.95),(4.59,-2.43),(7.57,-.47),(-9.0,-2.46))):
+ ell('Farola | poste',x,y,[(.095,.035,.035),(.85,.024,.024)],navy,10);ball('Farola | luz',x,y,.88,(.090,.090,.143),white,2)
+group='10 Camaras e iluminacion'
+def camera(n,loc,at,size):
+ ca=bpy.data.cameras.new(n);o=bpy.data.objects.new(n,ca);collection(group).objects.link(o);o.location=loc;o.rotation_euler=(Vector(at)-o.location).to_track_quat('-Z','Y').to_euler()
+ ca.type='ORTHO';ca.ortho_scale=size;return o
+sc.camera=camera('Panoramica desde la bahia',(-1.6,-33,24),(.51,.0,1.85),42.4)
+camera('Plaza desde el acceso',(-4.4,-19,8.8),(1.1,1.13,1.81),32.3)
+world=bpy.data.worlds.new('Cielo de la isla');world.use_nodes=True;sc.world=world
+world.node_tree.nodes['Background'].inputs[0].default_value=(.51,.64,.82,1);world.node_tree.nodes['Background'].inputs[1].default_value=.44
+d=bpy.data.lights.new('Sol de la tarde','SUN');d.energy=2.3;d.angle=.23;d.color=(1,.92,.78);o=bpy.data.objects.new('Sol de la tarde',d);collection(group).objects.link(o);o.rotation_euler=(.44,-.64,-.42)
+d=bpy.data.lights.new('Reflejo de la bahia','AREA');d.energy=990;d.shape='DISK';d.size=24;d.color=(.74,.84,1);o=bpy.data.objects.new('Reflejo de la bahia',d);collection(group).objects.link(o);o.location=(6,-17,13);o.rotation_euler=(-o.location).to_track_quat('-Z','Y').to_euler()
+sc.render.engine='CYCLES';sc.cycles.samples=10;sc.cycles.use_denoising=True
+sc.render.resolution_x=1120;sc.render.resolution_y=800;sc.render.resolution_percentage=100
+sc.view_settings.view_transform='AgX';sc.view_settings.exposure=-.08
+bpy.context.preferences.filepaths.save_version=0
+for folder in ('modelo','vistas'):(root/folder).mkdir(exist_ok=True,parents=True)
+for nm in ('02 Estadio central','03 Laboratorio','04 Torre de la consola','05 Club de minijuegos','06 Cancha exterior'):
+ assert len(C[nm].objects)>6,nm
+assert all(inside(fx+4.73*math.cos(j*math.tau/88),fy+3.18*math.sin(j*math.tau/88)) for j in range(88)), 'El campo debe asentarse dentro del terreno'
+assert len([x for x in bpy.data.images if x.source=='FILE' and x.filepath and not x.packed_file])==0
+audit={'colecciones':{c:len(o.objects) for c,o in C.items()},'arboles':len(used),'caminos':len(roads),'dependencias_externas':0,'rutas_jugables_verificadas':False,'integrado_en_el_juego':False}
+(root/'modelo'/'Resumen.json').write_text(json.dumps(audit,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
+sc.render.filepath='//../vistas/Plaza_Inicial.png'
+for win in bpy.context.window_manager.windows:
+ for area in win.screen.areas:
+  if area.type=='VIEW_3D':area.spaces.active.region_3d.view_perspective='CAMERA'
+bpy.ops.wm.save_as_mainfile(filepath=str((root/'modelo'/'Plaza_Inicial.blend').resolve()))
+sc.render.filepath=str((root/'vistas'/'Plaza_Inicial.png').resolve())
+bpy.ops.render.render(write_still=True)
+print('PLAZA_VALIDADA',json.dumps(audit,ensure_ascii=True))

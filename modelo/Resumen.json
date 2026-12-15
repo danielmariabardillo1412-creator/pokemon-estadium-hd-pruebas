@@ -1,0 +1,19 @@
+{
+  "colecciones": {
+    "01 Isla y agua": 5,
+    "02 Estadio central": 57,
+    "03 Laboratorio": 15,
+    "04 Torre de la consola": 13,
+    "05 Club de minijuegos": 25,
+    "06 Cancha exterior": 8,
+    "07 Palacio y torre del fondo": 43,
+    "08 Plaza y recorridos": 49,
+    "09 Arboles y mobiliario": 288,
+    "10 Camaras e iluminacion": 4
+  },
+  "arboles": 136,
+  "caminos": 7,
+  "dependencias_externas": 0,
+  "rutas_jugables_verificadas": false,
+  "integrado_en_el_juego": false
+}

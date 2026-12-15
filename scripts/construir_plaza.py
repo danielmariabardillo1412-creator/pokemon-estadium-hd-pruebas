@@ -147,8 +147,12 @@ def pblend(a,b,t):return tuple(j+(k-j)*t for j,k in zip(a,b))
 def point(row,th,dx=0):
  z,r,d=row;return sx+(r+dx)*math.cos(th),sy+(d+dx)*math.sin(th),z
 def skin_piece(n,rows,a,b,m,depth=.073,nu=5):
- if n.startswith('Fachada |') and rows[0][0]<3.:
-  rows=[pblend(p,q,k/5) for p,q in zip(rows,rows[1:]) for k in range(5)]+[rows[-1]]
+ if n.startswith(('Fachada |','Acceso | mejilla')) and rows[0][0]<5.16:
+  dense=[]
+  for p,q in zip(rows,rows[1:]):
+   steps=max(2,math.ceil((q[0]-p[0])/.075))
+   dense.extend(pblend(p,q,k/steps) for k in range(steps))
+  rows=dense+[rows[-1]]
  va=[point(r,a+(b-a)*j/nu,d) for d in (0,-depth) for r in rows for j in range(nu+1)]
  M=len(rows)*(nu+1);f=[]
  for side in range(2):
@@ -175,8 +179,7 @@ ell('Paseo inmediato de caliza del estadio',sx,sy,[(.175,8.09,5.36),(.255,8.09,5
 shelln=0
 for j in range(0,sectors,2):
  a=theta0+j*step;b=a+2*step
- for k,(lo,hi) in enumerate(((0,3),(3,5),(5,6))):
-  if j in front_set and k==0:continue
+ for k,(lo,hi) in enumerate((((3 if j in front_set else 0),5),(5,6))):
   rows=list(prof[lo:hi+1])
   rows[0]=pblend(prof[lo],prof[lo+1],.0015)
   rows[-1]=pblend(prof[hi],prof[hi-1],.0015)
@@ -406,21 +409,26 @@ for side in (-1,1):
 # The measured roof keeps its own physical curve and is translated as one piece.
 def estadio_cota(z):
  return z + max(0., min(z,5.82)-2.26)*.29
-forma_pie=((.30,-1.34),(.82,-.99),(1.54,-.58),(2.14,-.27),(2.76,.11),(3.10,.17),(3.55,.09),(4.15,0.))
-sec_pie=[(db-da)/(zb-za) for (za,da),(zb,db) in zip(forma_pie,forma_pie[1:])]
-pend_pie=[sec_pie[0]]+[2*a*b/(a+b) if a*b>0. else 0. for a,b in zip(sec_pie,sec_pie[1:])]+[0.]
-def modelar_pie(p):
- # The distal side walls return inward; keep the central access and its supports exact.
- rel=p.x-sx
- f=max(0.,min(1.,(abs(rel)-2.9)/3.45))
- f=f*f*(3.-2.*f)
- # Monotone cubic through the measured wall offsets; continuous tangent between rows.
- z=max(forma_pie[0][0],min(p.z,forma_pie[-1][0]))
- for i,((za,da),(zb,db)) in enumerate(zip(forma_pie,forma_pie[1:])):
+# One horizontal-radius curve for the whole side, rather than a straight upper
+# wall stuck to a separate taper. Original shoulder elevation and roof stay put.
+perfil_lateral=((.26,5.25),(.40,5.48),(.82,5.97),(1.54,6.53),(2.14,6.82),(2.73,6.91),(3.10,6.84),(3.55,6.69),(4.06,6.49),(5.16,5.70))
+sec_lateral=[(rb-ra)/(zb-za) for (za,ra),(zb,rb) in zip(perfil_lateral,perfil_lateral[1:])]
+pend_lateral=[sec_lateral[0]]+[2*a*b/(a+b) if a*b>0. else 0. for a,b in zip(sec_lateral,sec_lateral[1:])]+[(4.68-5.70)/(5.73-5.16)]
+def radio_curvo(z):
+ z=max(perfil_lateral[0][0],min(z,perfil_lateral[-1][0]))
+ for i,((za,ra),(zb,rb)) in enumerate(zip(perfil_lateral,perfil_lateral[1:])):
   if za<=z<=zb:
-   h=zb-za; u=(z-za)/h; u2=u*u;u3=u2*u
-   delta=(2*u3-3*u2+1)*da+(u3-2*u2+u)*h*pend_pie[i]+(-2*u3+3*u2)*db+(u3-u2)*h*pend_pie[i+1];break
- p.x+=(1 if rel>=0. else -1)*f*delta
+   h=zb-za; u=(z-za)/h;u2=u*u;u3=u2*u
+   return (2*u3-3*u2+1)*ra+(u3-2*u2+u)*h*pend_lateral[i]+(-2*u3+3*u2)*rb+(u3-u2)*h*pend_lateral[i+1]
+def modelar_pie(p):
+ if p.z>=5.16:return p
+ z=max(prof[0][0],p.z); old=prof[0][1]
+ for a,b in zip(prof,prof[1:]):
+  if a[0]<=z<=b[0]:
+   old=pblend(a,b,(z-a[0])/(b[0]-a[0]))[1];break
+ rel=p.x-sx
+ f=max(0.,min(1.,(abs(rel)-2.9)/3.45));f=f*f*(3.-2.*f)
+ p.x+=(1 if rel>=0. else -1)*f*(radio_curvo(p.z)-old)
  return p
 bpy.context.view_layer.update()
 for item in list(C['02 Estadio central'].objects):
@@ -437,7 +445,7 @@ for item in list(C['02 Estadio central'].objects):
    for q in spline.points:q.co=(*modelar_pie(q.co.to_3d()),1)
  elif item.type=='CURVE' and item.name.startswith('Cubierta |'):
   item.location.z+=estadio_cota(5.82)-5.82
-assert shelln==46
+assert shelln==32
 group='03 Laboratorio'
 x,y=-10.87,.74
 box('Laboratorio | basamento',x,y,.04,5.16,3.24,.22,trim)

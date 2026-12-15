@@ -224,6 +224,29 @@ for k,(a,b) in enumerate(zip(loops,loops[1:])):
  for i in range(n):
   j=(i+1)%n;faces.append((a[j],a[i],b[i],b[j]));indices.append((6,3,4,5)[k])
 faces.append(tuple(reversed(loops[-1])));indices.append(5)
+# Campo de entrenamiento: intervención aislada, conserva todos los demás relieves.
+field_before=[tuple(p) for p in v]
+boundary=set(lookup.values())
+field_moved=[]
+for ij,(x,y,z) in enumerate(v[:len(xy)]):
+ if ij in boundary or x<8.0 or y<-8.8 or y>1.55:continue
+ u=(x-14.08)/5.04; w=(y+2.62)/4.04
+ a=math.atan2(w,u);rr=math.hypot(u,w)/(1+.05*math.sin(3*a+.55)+.05*math.cos(5*a-.25))
+ if rr>1.48:continue
+ guard=S(.81,1.48,math.hypot((x-11.44)/3.45,(y-4.0)/3.50))
+ guard*=S(.60,1.33,math.hypot((x-11.8)/6.0,(y+8.66)/1.07))
+ # The side closest to the access stays lower than the irregular rear/outer bank.
+ rim=S(.71,1.13,rr)*(1-S(1.15,1.47,rr))
+ asym=.12+.80*S(-.3,.9,math.sin(a))+.31*S(-.35,.76,math.cos(a))
+ floor=.102+.023*u-.022*w+.019*math.sin(u*2.7+w*.45)
+ level=z+(floor-z)*(1-S(.69,1.24,rr))*guard
+ level+=.44*rim*asym*guard*(.95+.13*math.cos(a*4.1))
+ level-=.09*G(x,y,9.12,-3.40,1.52,1.13)*guard
+ if abs(level-z)>.002:
+  v[ij]=(x,y,level);field_moved.append(ij)
+assert field_moved and all(v[i]==field_before[i] for i in boundary)
+field_moved_set=set(field_moved)
+assert all(v[i]==field_before[i] for i in range(len(v)) if i not in field_moved_set)
 land=mesh('Isla | terreno y costa continuos',v,faces,indices)
 bm=bmesh.new();bm.from_mesh(land.data);open_edges=sum(not e.is_manifold for e in bm.edges);bm.free();assert open_edges==0
 # Foreground island and soft background contours are separate landforms.
@@ -319,10 +342,12 @@ bpy.ops.render.render(write_still=True)
 # Low-angle inspection views make the unbuilt landforms readable.
 for name,loc,at,scale in [
  ('Montana_Frente',(-16.5,-2.14,6.72),(-13.32,7.15,1.90),11.75),
- ('Montana_Lateral',(-24.4,7.20,7.0),(-13.32,7.15,1.86),10.75)]:
+ ('Montana_Lateral',(-24.4,7.20,7.0),(-13.32,7.15,1.86),10.75),
+ ('Campo_En_Nube',(21,-14,12.0),(13.6,-2.45,.75),17.0)]:
  detail=createcam(name,loc,at)
  detail.data.type='ORTHO';detail.data.ortho_scale=scale
  s.camera=detail;s.render.filepath=str(out/(name+'.png'))
  s.render.resolution_x=900;s.render.resolution_y=650
  bpy.ops.render.render(write_still=True)
+(out/'Campo_prueba.json').write_text(json.dumps({'solo_terreno':True,'cambio_acotado_al_campo':True,'vertices_cambiados':len(field_moved),'costa_sin_cambios':True,'puente_sin_cambios':original==fingerprint(),'cota_centro':round(terreno(14.08,-2.62),3),'cota_talud_este':round(terreno(18.35,-3.0),3),'integrado_en_V007_local':False},indent=2),encoding='utf8')
 (out/'QA_Terreno.json').write_text(json.dumps({'malla_cerrada':open_edges==0,'vertices':len(land.data.vertices),'cotas':checks,'huella_puente_igual':original==fingerprint(),'elementos_puente_resguardados':len(bridge),'retaguardia_es_tierra_firme':True,'cotas_de_las_formas':relieve,'limites_escultura_castillo':[-18.52,-8.80,3.64,11.16],'sondeos_continuidad_tierra_firme':len(connect),'parcelas_reservadas':parcelas,'puntos_visibles_trazados':sum(0<=u<320 for u,_ in front),'controles_frente_fuera_de_cuadro':sum(not 0<=u<320 for u,_ in front),'puntos_inferidos_trasera':len(rear),'error_max_proyeccion_px':round(max(front_delta),6),'muestras_despiece_tablero':len(clear),'gálibo_mínimo_tablero_suelo':round(min(clear),4)},indent=2),encoding='utf8')

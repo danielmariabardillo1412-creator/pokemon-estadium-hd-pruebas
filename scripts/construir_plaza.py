@@ -125,8 +125,8 @@ stad_letter=mat('Estadio | letras en azul profundo',(.035,.18,.395),.30,.31)
 stad_rim=mat('Estadio | canto esmaltado claro',(.86,.89,.86),.32,.16)
 stad_glass=mat('Estadio | vidrio ahumado azul',(.043,.142,.206),.20,.36)
 stad_amber=mat('Estadio | luminaria bajo marquesina',(.92,.74,.38),.36,.06,.36)
-stad_roof=[mat('Estadio | laton satinado %02d'%j,(.93+.012*j,.65+.016*j,.032+.006*j),.39+.012*j,.37) for j in range(4)]
-stad_seam=mat('Estadio | junta dorada de pie',(.64,.359,.070),.36,.53)
+stad_roof=[mat('Estadio | esmalte amarillo de cubierta %02d'%j,(.985+.003*j,.72+.012*j,.007+.002*j),.33+.010*j,.16) for j in range(4)]
+stad_seam=mat('Estadio | junta dorada de pie',(.71,.505,.026),.39,.27)
 stad_inside=mat('Estadio | sombra del vestibulo',(.050,.065,.060),.88)
 stad_concrete=mat('Estadio | piedra de las puertas',(.71,.67,.55),.66)
 stad_paver=[mat('Estadio | losas banco %02d'%j,(.53+.022*j,.50+.019*j,.405+.015*j),.82) for j in range(3)]
@@ -395,7 +395,11 @@ for j,m in enumerate(stad_wall):
 mineral_variation(stad_base,5.6,.81,1.09,.63,.88)
 mineral_variation(stad_concrete,6.1,.86,1.06,.61,.83)
 for j,m in enumerate(stad_roof):
- mineral_variation(m,9.0,.95,1.025,.30+.013*j,.48+.013*j)
+ mineral_variation(m,9.0,.969,1.018,.28+.010*j,.42+.012*j)
+ bs=next(node for node in m.node_tree.nodes if node.type=='BSDF_PRINCIPLED')
+ bs.inputs['Specular IOR Level'].default_value=.31
+ bs.inputs['Coat Weight'].default_value=.21
+ bs.inputs['Coat Roughness'].default_value=.30
 
 # Stone fascia has a drained reveal just above the paving, interrupted at real entrances.
 base_joint=mat('Estadio | sombra del zócalo',(.23,.216,.166),.88)

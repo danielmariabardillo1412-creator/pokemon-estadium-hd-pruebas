@@ -400,6 +400,19 @@ for side in (-1,1):
  va=[(xx+u*w,y,z0) for z0 in (.247,.268) for y,w in ((y0,.17),(y1,.18)) for u in (-1,1)]
  vv=[(x,y,z+(0.038 if i>=6 else 0)) for i,(x,y,z) in enumerate(va)]
  mesh('Acceso | encuentro inclinado de los laterales',vv,[(0,2,3,1),(4,5,7,6),(0,1,5,4),(2,6,7,3),(0,4,6,2),(1,3,7,5)],stad_concrete,.011)
+# Grow only the upper mineral shell; keep the vestibule and terrace on their datum.
+# The measured roof keeps its own physical curve and is translated as one piece.
+def estadio_cota(z):
+ return z + max(0., min(z,5.82)-2.26)*.29
+for item in list(C['02 Estadio central'].objects):
+ if item.type=='MESH':
+  wm=item.matrix_world.copy()
+  inv=wm.inverted_safe()
+  for v in item.data.vertices:
+   p=wm@v.co; p.z=estadio_cota(p.z); v.co=inv@p
+  item.data.update()
+ elif item.type=='CURVE' and item.name.startswith('Cubierta |'):
+  item.location.z+=estadio_cota(5.82)-5.82
 assert shelln==46
 group='03 Laboratorio'
 x,y=-10.87,.74
@@ -570,7 +583,7 @@ for o in bpy.data.objects:
 group='02 Estadio central'
 box('Base neutra solo para la foto',sx,sy,-.10,300,300,.10,mat('Estudio | suelo neutro',(.44,.43,.39),.86),0)
 group='10 Camaras e iluminacion'
-sc.camera=camera('Inspección de fachada',(-.40,-27.5,8.05),(-.60,2.5,3.56),18.55)
+sc.camera=camera('Inspección de fachada',(-.40,-27.5,8.57),(-.60,2.5,4.08),18.55)
 sc.render.filepath=str((root/'vistas'/'Estadio_Fachada.png').resolve())
 bpy.ops.render.render(write_still=True)
 sc.camera=camera('Inspección del acceso',(-4.2,-11.8,4.05),(-.60,-1.69,1.73),8.90)

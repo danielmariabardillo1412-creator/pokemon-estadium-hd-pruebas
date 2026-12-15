@@ -253,7 +253,7 @@ for i in range(3):
  xx=(i-1)*1.02
  cube('Puertas | sensor discreto',xx,inner-.124,1.738,.136,.035,.038,stad_inside,.005)
  for side in (-1,1):
-  cube('Puertas | reflejo fino en el canto del vidrio',xx+side*.208,inner-.069,.453,.008,.013,1.02,stad_rim,.002)
+  pass
 rear_y=sy+4.295
 for i in range(2):
  cube('Servicio posterior | hoja negra',(.36 if i else -.36),rear_y,.294,.688,.12,1.505,stad_glass)
@@ -264,6 +264,48 @@ cube('Servicio posterior | dintel',0,rear_y+.04,1.851,1.57,.14,.088,stad_metal)
 cube('Servicio posterior | umbral',0,rear_y+.185,.221,1.62,.49,.079,stad_concrete)
 for i in range(3):
  cube('Servicio posterior | ventilación de dosel',0,rear_y+.069,1.957+i*.054,.59,.131,.025,stad_joint,.005)
+
+# Glazed entrance and fitted recess: preserve the exterior envelope and the sole building datum.
+door_bs=next(n for n in stad_glass.node_tree.nodes if n.type=='BSDF_PRINCIPLED')
+door_bs.inputs['Base Color'].default_value=(.165,.265,.287,1)
+door_bs.inputs['Roughness'].default_value=.18
+door_bs.inputs['Metallic'].default_value=.04
+door_bs.inputs['Transmission Weight'].default_value=.59
+door_bs.inputs['IOR'].default_value=1.46
+door_bs.inputs['Coat Weight'].default_value=.22
+door_bs.inputs['Coat Roughness'].default_value=.14
+portico_old=bpy.data.objects.get('Vestíbulo | franja superior de letras')
+if portico_old:portico_old.hide_render=True;portico_old.hide_set(True)
+# Inset sign fascia with physical chamfered ends instead of a floating rectangular signboard.
+letters_outline=[(-2.04,2.24),(-1.91,2.17),(1.91,2.17),(2.04,2.24),(2.04,2.73),(1.94,2.88),(-1.94,2.88),(-2.04,2.73)]
+vals=[(sx+x0,wy+d,z0) for d in (-.406,-.265) for x0,z0 in letters_outline]
+n0=len(letters_outline)
+sides=[tuple(range(n0-1,-1,-1)),tuple(range(n0,2*n0))]+[(i,(i+1)%n0,(i+1)%n0+n0,i+n0) for i in range(n0)]
+mesh('Vestíbulo | marco de letras encastrado',vals,sides,stad_rib,.026)
+# Through the glass, a deep entrance reads as an interior rather than blue metal doors.
+backpanel=bpy.data.objects.get('Vestíbulo | fondo continuo')
+if backpanel:backpanel.location.y+=.61
+cube('Vestíbulo | losa interior continua',0,inner+.36,.239,3.54,.87,.104,stad_concrete,.018)
+cube('Vestíbulo | cielo raso detrás de las puertas',0,inner+.30,1.894,3.51,.79,.064,stad_metal,.016)
+lightwall=mat('Estadio | chapa cálida de vestíbulo',(.36,.29,.187),.64,.06,.09)
+lightglass=mat('Estadio | señal interior crema',(.93,.73,.355),.42,0,.62)
+for side in (-1,1):
+ cube('Vestíbulo | panel interior lateral',side*1.72,inner+.32,.42,.072,.76,1.38,lightwall,.013)
+ cube('Vestíbulo | luz cálida detrás de puerta',side*.99,inner+.69,1.39,.51,.038,.058,lightglass,.013)
+ cube('Vestíbulo | pilar de la segunda entrada',side*.92,inner+.65,.32,.115,.098,1.51,stad_metal,.010)
+cube('Vestíbulo | dintel interior retraído',0,inner+.66,1.827,1.97,.104,.11,stad_metal,.018)
+for i in range(3):
+ cube('Vestíbulo | junta de solado interior',0,inner+.17+i*.177,.346,3.48,.013,.012,stad_joint,.002)
+for j in range(3):
+ x=(j-1)*1.02
+ cube('Entrada | cubrejuntas de pareja de puertas',x,inner-.126,.31,.024,.027,1.23,stad_metal,.006)
+# Base ventilation is built into a shallow metal frame and reads at a lower height.
+for j in range(15):
+ a=.09+j*math.tau/15
+ if abs(math.atan2(math.sin(a-front_axis),math.cos(a-front_axis)))<.52:continue
+ xx,yy,z0=point((.49,5.28,4.28),a,.012)
+ ob=box('Ventilación | marco bajo',xx,yy,z0,.314,.048,.155,stad_joint,.014)
+ ob.rotation_euler.z=a+math.pi/2
 
 assert shelln==180
 group='03 Laboratorio'
@@ -425,7 +467,7 @@ bpy.data.libraries.write(str((root/'modelo'/'Estadio_Central_Independiente.blend
 stad_audit={'anclaje':[sx,sy,.025],'paneles_fachada':shelln,'panos_cupula':36,'objetos':len(stad_collection.objects),'recursos_externos':0,'trabajo_local_007_editado':False,'integrado_en_el_juego':False,'paseo_de_la_plaza_incluido':False}
 (root/'modelo'/'Estadio_Inspeccion.json').write_text(json.dumps(stad_audit,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
 group='10 Camaras e iluminacion'
-sc.cycles.samples=40 if portable else 24
+sc.cycles.samples=28 if portable else 24
 sc.render.resolution_x=960;sc.render.resolution_y=720;sc.render.resolution_percentage=100
 excluded=[]
 for o in bpy.data.objects:

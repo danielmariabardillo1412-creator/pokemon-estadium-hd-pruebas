@@ -21,7 +21,7 @@ jobs:
       - name: Reconstruir en un entorno limpio
         run: |
           mkdir -p salida
-          blender --background --factory-startup --disable-autoexec --python-exit-code 3 --threads 2 --python scripts/construir_plaza.py -- "${PWD}/salida"
+          blender --background --factory-startup --disable-autoexec --python-exit-code 3 --threads 2 --python scripts/construir_plaza.py -- "${PWD}/salida" --portable
           test -s salida/modelo/Plaza_Inicial.blend
           test -s salida/vistas/Plaza_Inicial.png
           test -s salida/modelo/Resumen.json

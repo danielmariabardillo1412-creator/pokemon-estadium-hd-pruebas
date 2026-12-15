@@ -253,7 +253,10 @@ world=bpy.data.worlds.new('Cielo de la isla');world.use_nodes=True;sc.world=worl
 world.node_tree.nodes['Background'].inputs[0].default_value=(.51,.64,.82,1);world.node_tree.nodes['Background'].inputs[1].default_value=.44
 d=bpy.data.lights.new('Sol de la tarde','SUN');d.energy=2.3;d.angle=.23;d.color=(1,.92,.78);o=bpy.data.objects.new('Sol de la tarde',d);collection(group).objects.link(o);o.rotation_euler=(.44,-.64,-.42)
 d=bpy.data.lights.new('Reflejo de la bahia','AREA');d.energy=990;d.shape='DISK';d.size=24;d.color=(.74,.84,1);o=bpy.data.objects.new('Reflejo de la bahia',d);collection(group).objects.link(o);o.location=(6,-17,13);o.rotation_euler=(-o.location).to_track_quat('-Z','Y').to_euler()
-sc.render.engine='CYCLES';sc.cycles.samples=10;sc.cycles.use_denoising=True
+sc.render.engine='CYCLES'
+portable='--portable' in A
+sc.cycles.samples=24 if portable else 10
+sc.cycles.use_denoising=not portable
 sc.render.resolution_x=1120;sc.render.resolution_y=800;sc.render.resolution_percentage=100
 sc.view_settings.view_transform='AgX';sc.view_settings.exposure=-.08
 bpy.context.preferences.filepaths.save_version=0

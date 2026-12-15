@@ -189,7 +189,7 @@ band_curve('Fachada | collar mineral continuo',[(4.995,5.86,4.015),(5.045,5.819,
 # the charcoal deck. No change to the deck footprint, plaza or entrance.
 piedra_pie=mat('Estadio | caliza del apoyo',(.66,.625,.535),.76)
 piedra_borde=mat('Estadio | caliza clara de bordillo',(.68,.66,.57),.67)
-for lo,hi in ((front_axis+.43,math.pi/2-.20),(math.pi/2+.20,front_axis+math.tau-.43)):
+for lo,hi in ((front_axis+.327,math.pi/2-.20),(math.pi/2+.20,front_axis+math.tau-.327)):
  skin_piece('Zócalo | apoyo asentado bajo la fachada',[(.239,6.51,4.59),(.268,6.55,4.628),(.330,6.553,4.638),(.367,6.545,4.635)],lo,hi,piedra_pie,.19,100)
 # At the stadium's approach the curb pinches down into the existing deck.
 for lo,hi in ((front_axis+.27,front_axis+math.tau-.27),):

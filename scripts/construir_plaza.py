@@ -179,11 +179,17 @@ ell('Paseo inmediato de caliza del estadio',sx,sy,[(.175,8.09,5.36),(.255,8.09,5
 shelln=0
 for j in range(0,sectors,2):
  a=theta0+j*step;b=a+2*step
- for k,(lo,hi) in enumerate((((3 if j in front_set else 0),5),(5,6))):
-  rows=list(prof[lo:hi+1])
-  rows[0]=pblend(prof[lo],prof[lo+1],.0015)
+ for k,(lo,hi) in enumerate(((0,5),(5,6))):
+  dintel=j in front_set and k==0
+  if dintel:
+   z_lintel=1.295
+   first=pblend(prof[1],prof[2],(z_lintel-prof[1][0])/(prof[2][0]-prof[1][0]))
+   rows=[first]+list(prof[2:6])
+  else:
+   rows=list(prof[lo:hi+1])
+   rows[0]=pblend(prof[lo],prof[lo+1],.0015)
   rows[-1]=pblend(prof[hi],prof[hi-1],.0015)
-  skin_piece('Fachada | panel modular %02d-%02d'%(j,k),rows,a+.0017,b-.0017,stad_wall[(j//2+2*k)%4],.073,14);shelln+=1
+  skin_piece('Fachada | panel modular %02d-%02d'%(j,k),rows,a+.0017,b-.0017,stad_wall[(j//2+2*k)%4],.113 if dintel else .073,14);shelln+=1
 band_curve('Fachada | collar mineral continuo',[(4.995,5.86,4.015),(5.045,5.819,3.988),(5.093,5.772,3.960),(5.122,5.75,3.944)],0,math.tau,stad_rib,144)
 # Two physical junctions: stone course under the shell and pale curb outside
 # the charcoal deck. No change to the deck footprint, plaza or entrance.
@@ -354,8 +360,6 @@ for g,(x1,x2) in zip('STADIUM',((122,129.7),(130.5,138.3),(139.1,147.2),(148,156
 for side in (-1,1):
  lo,hi=sorted((front_axis+side*.293,front_axis+side*.402))
  skin_piece('Acceso | mejilla curva integrada',list(prof[:4]),lo,hi,stad_wall[1],.13,16)
-# The shell above the doors is part of the curved facade, not the door's lintel.
-skin_piece('Fachada | arco bajo continuo por encima de la entrada',[(2.125,6.87,4.78),(2.50,6.81,4.745),prof[3]],front_axis-.296,front_axis+.296,stad_wall[1],.115,36)
 # Through the glass, a deep entrance reads as an interior rather than blue metal doors.
 backpanel=bpy.data.objects.get('Vestíbulo | fondo continuo')
 if backpanel:
@@ -492,8 +496,6 @@ for entry in list(C['02 Estadio central'].objects):
   if p.z>.306:p.z=.306+(p.z-.306)*.55
   v.co=Mi@p
  entry.data.update()
-# Continuous mineral carrier above the lowered lintel, with physical returns on each side.
-skin_piece('Fachada | retorno bajo del rótulo',[(1.295,6.886,4.802),(1.60,6.892,4.806),(1.90,6.90,4.81),(2.14,6.861,4.78)],front_axis-.298,front_axis+.298,stad_wall[1],.13,44)
 # Grow only the upper mineral shell; keep the vestibule and terrace on their datum.
 # The measured roof keeps its own physical curve and is translated as one piece.
 def estadio_cota(z):

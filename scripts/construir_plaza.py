@@ -137,7 +137,7 @@ for z0,m0 in enumerate([stad_base]+stad_wall):
  bump=n.new('ShaderNodeBump');bump.inputs['Strength'].default_value=.14;bump.inputs['Distance'].default_value=.024
  L.new(f.outputs['Fac'],bump.inputs['Height']);L.new(bump.outputs['Normal'],bs.inputs['Normal'])
 # Cut in the shell is a genuine entrance recess, not a row of blue bars stuck to a wall.
-prof=((.33,6.54,4.62),(.76,6.87,4.79),(1.38,6.90,4.81),(2.14,6.76,4.70),(2.86,6.06,4.35),(3.36,5.39,3.86),(3.68,4.86,3.44))
+prof=((.33,6.54,4.62),(.87,6.87,4.79),(1.90,6.90,4.81),(2.90,6.76,4.70),(4.06,6.06,4.35),(5.16,5.39,3.86),(5.73,4.86,3.44))
 front_axis=-math.pi/2
 sectors=32
 theta0=front_axis-math.tau/2
@@ -182,24 +182,24 @@ for j in range(sectors):
   ps=[point(r,th,.008) for r in prof[start:]]
   wire('Fachada | nervio prefabricado',ps,.030,stad_rib)
 # Crown and an uninterrupted band above the main access.
-band_curve('Cornisa superior de caliza',[(3.50,5.14,3.73),(3.575,5.035,3.61),(3.64,4.94,3.51),(3.675,4.88,3.45)],0,math.tau,stad_rib,128)
-band_curve('Cámara en sombra bajo la cubierta',[(3.652,4.84,3.42),(3.779,4.84,3.42)],0,math.tau,stad_joint,128)
+band_curve('Cornisa superior de caliza',[(5.55,5.14,3.73),(5.625,5.035,3.61),(5.69,4.94,3.51),(5.725,4.88,3.45)],0,math.tau,stad_rib,128)
+band_curve('Cámara en sombra bajo la cubierta',[(5.702,4.84,3.42),(5.829,4.84,3.42)],0,math.tau,stad_joint,128)
 for j in range(30):
  a=j*math.tau/30+.09
- band_curve('Cámara de cubierta | parteluz claro',[(3.675,4.864,3.442),(3.771,4.865,3.443)],a-.032,a+.032,stad_rib,4)
+ band_curve('Cámara de cubierta | parteluz claro',[(5.725,4.864,3.442),(5.821,4.865,3.443)],a-.032,a+.032,stad_rib,4)
 # Gold dome assembled in actual metal gores. No applied photographic texture.
 cpr=[]
 for i in range(20):
  a=math.pi/2*(i/20)
- cpr.append((3.77+1.36*math.sin(a)**.87,max(.13,4.69*math.cos(a)**.91),max(.095,3.43*math.cos(a)**.91)))
-cpr.insert(0,(3.738,4.83,3.43))
-cpr.append((5.127,.135,.099))
+ cpr.append((5.82+1.47*math.sin(a)**.87,max(.13,4.57*math.cos(a)**.91),max(.095,3.43*math.cos(a)**.91)))
+cpr.insert(0,(5.788,4.83,3.43))
+cpr.append((7.292,.135,.099))
 for j in range(24):
  a=j*math.tau/24;b=(j+1)*math.tau/24
  skin_piece('Cubierta | paño de latón %02d'%j,cpr,a+.0006,b-.0006,stad_roof[(j*13+j//6)%4],.046,7)
  wire('Cubierta | junta fina', [point(r,a,.002) for r in cpr[1:]],.004,stad_seam)
-ell('Cubierta | cierre central a ras',sx,sy,[(5.106,.151,.117),(5.122,.156,.121),(5.138,.102,.077),(5.141,.053,.041)],stad_roof[1],36,True)
-band_curve('Cubierta | canalón perimetral',[(3.747,4.84,3.43),(3.774,4.85,3.447),(3.791,4.83,3.43)],0,math.tau,stad_seam,128)
+ell('Cubierta | cierre central a ras',sx,sy,[(7.27,.151,.117),(7.286,.156,.121),(7.303,.102,.077),(7.306,.053,.041)],stad_roof[1],36,True)
+band_curve('Cubierta | canalón perimetral',[(5.797,4.84,3.43),(5.824,4.85,3.447),(5.841,4.83,3.43)],0,math.tau,stad_seam,128)
 # Actual recessed vestibule. Jambs and soffit connect the outer shell to a rear row of doors.
 wy=sy-4.70; inner=sy-4.10
 def cube(n,x,y,z,w,d,h,m,bev=.024):return box(n,sx+x,y,z,w,d,h,m,bev)
@@ -274,18 +274,20 @@ door_bs.inputs['Coat Roughness'].default_value=.14
 stad_name_edge=mat('Estadio | canto de las letras',(.63,.74,.78),.34,.34)
 # The measured name spans most of the lower facade, as separate letters on the shell.
 for x0,g in zip((-3.25,-2.20,-1.27,-.23,.55,1.36,2.61),'STADIUM'):
- x=x0*1.12+.34
- ax,ay=6.56,4.56
+ x=x0*1.32+.34
+ ax,ay=6.82,4.79
  y=sy-ay*math.sqrt(1-(x/ax)**2)
  turn=math.atan(ay*x/(ax*ax*math.sqrt(1-(x/ax)**2)))
  for label,offset,bev,thick,material in (('canto',.079,.024,.100,stad_name_edge),('frente',.192,.009,.038,stad_letter)):
-  o=sign('Nombre | '+g+' '+label,g,sx+x,y-offset,2.25,1.48,material)
-  o.rotation_euler.x=math.radians(63);o.rotation_euler.z=turn
+  o=sign('Nombre | '+g+' '+label,g,sx+x,y-offset,2.20,1.63,material)
+  o.rotation_euler.x=math.radians(76);o.rotation_euler.z=turn
   o.data.extrude=thick;o.data.bevel_depth=bev
 # Bring the foyer opening into the oval shell, with lateral shell returns.
 for side in (-1,1):
  lo,hi=sorted((front_axis+side*.293,front_axis+side*.402))
  skin_piece('Acceso | mejilla curva integrada',list(prof[:4]),lo,hi,stad_wall[1],.13,16)
+# The shell above the doors is part of the curved facade, not the door's lintel.
+skin_piece('Fachada | arco bajo continuo por encima de la entrada',[(2.125,6.87,4.78),(2.50,6.81,4.745),prof[3]],front_axis-.296,front_axis+.296,stad_wall[1],.115,36)
 # Through the glass, a deep entrance reads as an interior rather than blue metal doors.
 backpanel=bpy.data.objects.get('Vestíbulo | fondo continuo')
 if backpanel:
@@ -555,7 +557,7 @@ if '--detalle' in cli_args:
 stad_collection=C['02 Estadio central']
 assert len(stad_collection.objects)>270
 bpy.data.libraries.write(str((root/'modelo'/'Estadio_Central_Independiente.blend').resolve()),{stad_collection},fake_user=True,compress=True)
-stad_audit={'anclaje':[sx,sy,.025],'paneles_fachada':shelln,'panos_cupula':24,'altura_cubierta':1.36,'ancho_blanco':13.8,'ancho_cupula':9.66,'rotulo_curvo':7,'rejilla_umbral':44,'panos_vidrio':6,'objetos':len(stad_collection.objects),'recursos_externos':0,'trabajo_local_007_editado':False,'integrado_en_el_juego':False,'paseo_de_la_plaza_incluido':False}
+stad_audit={'anclaje':[sx,sy,.025],'paneles_fachada':shelln,'panos_cupula':24,'altura_cubierta':1.47,'ancho_blanco':13.8,'ancho_cupula':9.66,'rotulo_curvo':7,'rejilla_umbral':44,'panos_vidrio':6,'objetos':len(stad_collection.objects),'recursos_externos':0,'trabajo_local_007_editado':False,'integrado_en_el_juego':False,'paseo_de_la_plaza_incluido':False}
 (root/'modelo'/'Estadio_Inspeccion.json').write_text(json.dumps(stad_audit,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
 group='10 Camaras e iluminacion'
 sc.cycles.samples=34 if portable else 28
@@ -568,7 +570,7 @@ for o in bpy.data.objects:
 group='02 Estadio central'
 box('Base neutra solo para la foto',sx,sy,-.10,100,100,.10,mat('Estudio | suelo neutro',(.44,.43,.39),.86),0)
 group='10 Camaras e iluminacion'
-sc.camera=camera('Inspección de fachada',(-9.8,-19.4,10.5),(-.60,2.5,2.95),18.0)
+sc.camera=camera('Inspección de fachada',(-9.8,-19.4,10.5),(-.60,2.5,3.60),18.0)
 sc.render.filepath=str((root/'vistas'/'Estadio_Fachada.png').resolve())
 bpy.ops.render.render(write_still=True)
 sc.camera=camera('Inspección del acceso',(-4.2,-11.8,4.05),(-.60,-1.69,1.73),8.90)

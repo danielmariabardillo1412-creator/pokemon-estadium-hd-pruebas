@@ -137,7 +137,7 @@ for z0,m0 in enumerate([stad_base]+stad_wall):
  bump=n.new('ShaderNodeBump');bump.inputs['Strength'].default_value=.14;bump.inputs['Distance'].default_value=.024
  L.new(f.outputs['Fac'],bump.inputs['Height']);L.new(bump.outputs['Normal'],bs.inputs['Normal'])
 # Cut in the shell is a genuine entrance recess, not a row of blue bars stuck to a wall.
-prof=((.33,6.54,4.62),(.87,6.87,4.79),(1.90,6.90,4.81),(2.90,6.76,4.70),(4.06,6.49,4.40),(5.16,5.70,3.91),(5.73,4.68,3.44))
+prof=((.33,6.54,4.62),(.87,6.87,4.79),(1.90,6.90,4.81),(2.90,6.76,4.70),(4.06,6.49,4.40),(5.16,5.70,3.91),(5.565,4.68,3.44))
 front_axis=-math.pi/2
 sectors=32
 theta0=front_axis-math.tau/2
@@ -202,11 +202,15 @@ for lo,hi in ((front_axis+.27,front_axis+math.tau-.27),):
   v.co.z=.177+(v.co.z-.177)*(u*u*(3.-2.*u))
  curb.data.update()
 # Crown and an uninterrupted band above the main access.
-band_curve('Cornisa superior de caliza',[(5.55,5.05,3.73),(5.625,4.91,3.61),(5.69,4.76,3.51),(5.725,4.70,3.45)],0,math.tau,stad_rib,128)
-band_curve('Cámara en sombra bajo la cubierta',[(5.702,4.65,3.42),(5.829,4.65,3.42)],0,math.tau,stad_joint,128)
-for j in range(30):
- a=j*math.tau/30+.09
- band_curve('Cámara de cubierta | parteluz claro',[(5.725,4.667,3.442),(5.821,4.668,3.443)],a-.032,a+.032,stad_rib,4)
+band_curve('Cornisa superior de caliza',[(5.39,5.17,3.81),(5.463,5.017,3.70),(5.53,4.82,3.54),(5.559,4.70,3.46)],0,math.tau,stad_rib,128)
+# Structural ring between the white shoulder and the gold canopy; its dark face is
+# visible as a real recessed band, with restrained vertical supports in the opening.
+anillo_techo=mat('Estadio | metal oscuro bajo la cubierta',(.080,.088,.078),.68,.22)
+montante_techo=mat('Estadio | montantes bajo la cubierta',(.27,.29,.26),.64,.25)
+band_curve('Cámara en sombra bajo la cubierta',[(5.544,4.64,3.404),(5.590,4.582,3.354),(5.774,4.585,3.359),(5.820,4.615,3.390)],0,math.tau,anillo_techo,160)
+for j in range(18):
+ a=(j+.37)*math.tau/18
+ band_curve('Cámara de cubierta | parteluz',[(5.550,4.637,3.413),(5.635,4.634,3.415),(5.798,4.642,3.421)],a-.026,a+.026,montante_techo,5)
 # Gold dome assembled in actual metal gores. No applied photographic texture.
 cpr=[]
 for i in range(20):

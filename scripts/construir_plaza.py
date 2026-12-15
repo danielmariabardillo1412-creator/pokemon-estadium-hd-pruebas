@@ -242,6 +242,29 @@ for j in range(15):
   x,y,z=point((.51,5.28,4.28),aa,.018)
   o=box('Zócalo | ventilación encastrada',x,y,z,.082,.054,.107,stad_joint,.008)
   o.rotation_euler.z=aa+math.pi/2
+# Joinery pass: solid carrier behind the facade, maintained access recess and a separate rear service door.
+for j,(lo,hi) in enumerate(((theta0,front_axis-2*step),(front_axis+2*step,theta0+math.tau))):
+ skin_piece('Fachada | soporte mineral detrás de paneles',[(z,r-.093,d-.093) for z,r,d in prof],lo,hi,stad_base,.061,64)
+skin_piece('Fachada | soporte sobre el acceso',[(z,r-.093,d-.093) for z,r,d in prof[3:]],front_axis-2*step,front_axis+2*step,stad_base,.061,28)
+for j in range(3):
+ cube('Vestíbulo | soporte oculto de marquesina',(j-1)*1.1,wy-.19,1.851,.105,1.16,.145,stad_metal,.016)
+cube('Puertas | cajeado inferior de guía',0,inner-.125,.277,3.24,.088,.035,stad_metal,.009)
+for i in range(3):
+ xx=(i-1)*1.02
+ cube('Puertas | sensor discreto',xx,inner-.124,1.738,.136,.035,.038,stad_inside,.005)
+ for side in (-1,1):
+  cube('Puertas | reflejo fino en el canto del vidrio',xx+side*.208,inner-.069,.453,.008,.013,1.02,stad_rim,.002)
+rear_y=sy+4.295
+for i in range(2):
+ cube('Servicio posterior | hoja negra',(.36 if i else -.36),rear_y,.294,.688,.12,1.505,stad_glass)
+cube('Servicio posterior | cubrejuntas',0,rear_y+.062,.277,.051,.041,1.60,stad_metal)
+for side in (-1,1):
+ cube('Servicio posterior | jamba',side*.753,rear_y+.04,.275,.058,.13,1.60,stad_metal)
+cube('Servicio posterior | dintel',0,rear_y+.04,1.851,1.57,.14,.088,stad_metal)
+cube('Servicio posterior | umbral',0,rear_y+.185,.221,1.62,.49,.079,stad_concrete)
+for i in range(3):
+ cube('Servicio posterior | ventilación de dosel',0,rear_y+.069,1.957+i*.054,.59,.131,.025,stad_joint,.005)
+
 assert shelln==180
 group='03 Laboratorio'
 x,y=-10.87,.74
@@ -402,7 +425,7 @@ bpy.data.libraries.write(str((root/'modelo'/'Estadio_Central_Independiente.blend
 stad_audit={'anclaje':[sx,sy,.025],'paneles_fachada':shelln,'panos_cupula':36,'objetos':len(stad_collection.objects),'recursos_externos':0,'trabajo_local_007_editado':False,'integrado_en_el_juego':False,'paseo_de_la_plaza_incluido':False}
 (root/'modelo'/'Estadio_Inspeccion.json').write_text(json.dumps(stad_audit,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
 group='10 Camaras e iluminacion'
-sc.cycles.samples=16 if portable else 12
+sc.cycles.samples=40 if portable else 24
 sc.render.resolution_x=960;sc.render.resolution_y=720;sc.render.resolution_percentage=100
 excluded=[]
 for o in bpy.data.objects:
@@ -416,6 +439,10 @@ sc.render.filepath=str((root/'vistas'/'Estadio_Fachada.png').resolve())
 bpy.ops.render.render(write_still=True)
 sc.camera=camera('Inspección del acceso',(-4.2,-11.8,4.05),(-.60,-1.69,1.31),6.70)
 sc.render.filepath=str((root/'vistas'/'Estadio_Acceso.png').resolve())
+bpy.ops.render.render(write_still=True)
+sc.cycles.samples=20 if portable else 14
+sc.camera=camera('Inspección del costado posterior',(9.7,17.1,6.1),(-.60,3.05,2.4),14.45)
+sc.render.filepath=str((root/'vistas'/'Estadio_Posterior.png').resolve())
 bpy.ops.render.render(write_still=True)
 print('ESTADIO_ASSET_VALIDADO',json.dumps(stad_audit,ensure_ascii=True))
 

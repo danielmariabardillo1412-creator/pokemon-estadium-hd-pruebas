@@ -117,7 +117,7 @@ ell('Islote de la bahia',7,-11.25,[(-.86,1.38,.6),(-.74,1.28,.53),(-.65,.91,.44)
 group='02 Estadio central'
 sx,sy=-.60,2.50
 stad_base=mat('Estadio | basamento de caliza mate',(.56,.546,.458),.81)
-stad_wall=[mat('Estadio | panel mineral %02d'%j,(.78+.01*j,.748+.008*j,.623+.007*j),.51+.025*j) for j in range(4)]
+stad_wall=[mat('Estadio | panel mineral %02d'%j,(.82+.003*j,.789+.003*j,.658+.004*j),.51+.025*j) for j in range(4)]
 stad_rib=mat('Estadio | nervios de hormigon blanco',(.86,.821,.699),.61)
 stad_joint=mat('Estadio | juntas a sombra',(.128,.134,.103),.84)
 stad_metal=mat('Estadio | aluminio anodizado',(.163,.19,.207),.31,.72)
@@ -125,7 +125,7 @@ stad_letter=mat('Estadio | letras en azul profundo',(.035,.18,.395),.30,.31)
 stad_rim=mat('Estadio | canto esmaltado claro',(.86,.89,.86),.32,.16)
 stad_glass=mat('Estadio | vidrio ahumado azul',(.043,.142,.206),.20,.36)
 stad_amber=mat('Estadio | luminaria bajo marquesina',(.92,.74,.38),.36,.06,.36)
-stad_roof=[mat('Estadio | laton satinado %02d'%j,(.84+.027*j,.515+.027*j,.106+.011*j),.34+.021*j,.53) for j in range(4)]
+stad_roof=[mat('Estadio | laton satinado %02d'%j,(.93+.012*j,.65+.016*j,.032+.006*j),.39+.012*j,.37) for j in range(4)]
 stad_seam=mat('Estadio | junta dorada de pie',(.64,.359,.070),.36,.53)
 stad_inside=mat('Estadio | sombra del vestibulo',(.050,.065,.060),.88)
 stad_concrete=mat('Estadio | piedra de las puertas',(.71,.67,.55),.66)
@@ -169,18 +169,17 @@ def band_curve(n,rows,a,b,m,nu=72):
  return skin_piece(n,rows,a,b,m,.060,nu)
 ell('Plataforma anclada del estadio',sx,sy,[(.025,8.35,5.52),(.076,8.35,5.52),(.146,8.20,5.42),(.187,8.12,5.36)],stad_base,96,True)
 ell('Paseo inmediato de caliza del estadio',sx,sy,[(.175,8.09,5.36),(.255,8.09,5.36),(.269,8.04,5.31)],stad_joint,96,True)
+# Fewer and subtler radial seams; through-going mineral collar near the crown.
 shelln=0
-for j in range(sectors):
- a=theta0+j*step;b=a+step
- for k in range(len(prof)-1):
-  if j in front_set and k<3:continue
-  t=pblend(prof[k],prof[k+1],.022);u=pblend(prof[k],prof[k+1],.978)
-  skin_piece('Fachada | panel modular %02d-%02d'%(j,k),[t,pblend(t,u,.50),u],a+.0045,b-.0045,stad_wall[(j*19+k*7)%4]);shelln+=1
- if j not in {15,16,17}:
-  th=a
-  start=3 if j in {14,18} else 0
-  ps=[point(r,th,.008) for r in prof[start:]]
-  wire('Fachada | nervio prefabricado',ps,.030,stad_rib)
+for j in range(0,sectors,2):
+ a=theta0+j*step;b=a+2*step
+ for k,(lo,hi) in enumerate(((0,3),(3,5),(5,6))):
+  if j in front_set and k==0:continue
+  rows=list(prof[lo:hi+1])
+  rows[0]=pblend(prof[lo],prof[lo+1],.0015)
+  rows[-1]=pblend(prof[hi],prof[hi-1],.0015)
+  skin_piece('Fachada | panel modular %02d-%02d'%(j,k),rows,a+.0017,b-.0017,stad_wall[(j//2+2*k)%4],.073,14);shelln+=1
+band_curve('Fachada | collar mineral continuo',[(4.995,5.86,4.015),(5.045,5.819,3.988),(5.093,5.772,3.960),(5.122,5.75,3.944)],0,math.tau,stad_rib,144)
 # Crown and an uninterrupted band above the main access.
 band_curve('Cornisa superior de caliza',[(5.55,5.05,3.73),(5.625,4.91,3.61),(5.69,4.76,3.51),(5.725,4.70,3.45)],0,math.tau,stad_rib,128)
 band_curve('Cámara en sombra bajo la cubierta',[(5.702,4.65,3.42),(5.829,4.65,3.42)],0,math.tau,stad_joint,128)
@@ -278,8 +277,8 @@ for x0,g in zip((-3.25,-2.20,-1.27,-.23,.55,1.36,2.61),'STADIUM'):
  ax,ay=6.82,4.79
  y=sy-ay*math.sqrt(1-(x/ax)**2)
  turn=math.atan(ay*x/(ax*ax*math.sqrt(1-(x/ax)**2)))
- for label,offset,bev,thick,material in (('canto',.079,.024,.100,stad_name_edge),('frente',.192,.009,.038,stad_letter)):
-  o=sign('Nombre | '+g+' '+label,g,sx+x,y-offset,2.20,1.63,material)
+ for label,offset,bev,thick,material in (('canto',.085,.035,.100,stad_name_edge),('frente',.192,.012,.038,stad_letter)):
+  o=sign('Nombre | '+g+' '+label,g,sx+x,y-offset,2.16,1.65,material)
   o.rotation_euler.x=math.radians(76);o.rotation_euler.z=turn
   o.scale.x=1.20
   o.data.extrude=thick;o.data.bevel_depth=bev
@@ -401,7 +400,7 @@ for side in (-1,1):
  va=[(xx+u*w,y,z0) for z0 in (.247,.268) for y,w in ((y0,.17),(y1,.18)) for u in (-1,1)]
  vv=[(x,y,z+(0.038 if i>=6 else 0)) for i,(x,y,z) in enumerate(va)]
  mesh('Acceso | encuentro inclinado de los laterales',vv,[(0,2,3,1),(4,5,7,6),(0,1,5,4),(2,6,7,3),(0,4,6,2),(1,3,7,5)],stad_concrete,.011)
-assert shelln==180
+assert shelln==46
 group='03 Laboratorio'
 x,y=-10.87,.74
 box('Laboratorio | basamento',x,y,.04,5.16,3.24,.22,trim)

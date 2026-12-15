@@ -516,18 +516,19 @@ def radio_curvo(z):
   if za<=z<=zb:
    h=zb-za; u=(z-za)/h;u2=u*u;u3=u2*u
    return (2*u3-3*u2+1)*ra+(u3-2*u2+u)*h*pend_lateral[i]+(-2*u3+3*u2)*rb+(u3-u2)*h*pend_lateral[i+1]
-# Loft of horizontal ellipses: an X meridian drawn from the visible contour
-# and a continuous Y meridian inferred under an oval-body assumption.
-# The opening is a separate inset, so its jambs and sign remain protected.
+# One common meridian scales both axes of each horizontal ellipse.
+# Front and rear must not have a different taper from the sides.
 def suavizar(t):
  t=max(0.,min(1.,t))
  return t*t*t*(10.+t*(-15.+6.*t))
-def fondo_abombado(z):
- if z<=2.63:
-  t=max(0.,min(1.,(2.63-z)/2.30))
-  return 4.82-.32*t*t
- t=min(1.,(z-2.63)/(5.565-2.63))
- return 4.82-1.11*t*t-.27*t**4
+def perfil_exterior(z,oldx):
+ t=max(0.,min(1.,(z-2.52)/(5.565-2.52)))
+ xalto=6.91-1.62*t**1.60-.61*t**11
+ mezcla=suavizar((z-2.03)/.74)
+ medido=radio_curvo(z) if z<5.16 else oldx
+ xbase=(1.-mezcla)*medido+mezcla*xalto
+ f=suavizar((oldx-2.9)/3.45)
+ return oldx+f*(xbase-oldx)
 def modelar_pie(p):
  if p.z>=5.565:return p
  z=max(prof[0][0],p.z); oldx,oldy=prof[0][1:]
@@ -535,23 +536,21 @@ def modelar_pie(p):
   if a[0]<=z<=b[0]:
    _,oldx,oldy=pblend(a,b,(z-a[0])/(b[0]-a[0]));break
  rel=p.x-sx
- f=suavizar((abs(rel)-2.9)/3.45)
- if p.z<5.565:
-  # Gradually transfer from the measured lower shoulder to a single continuously
-  # curving upper meridian; avoid a nearly linear series of upper-radius segments.
-  t=max(0.,min(1.,(p.z-2.52)/(5.565-2.52)))
-  xalto=6.91-1.62*t**1.60-.61*t**11
-  mezcla=suavizar((p.z-2.03)/.74)
-  medido=radio_curvo(p.z) if p.z<5.16 else oldx
-  p.x+=(1 if rel>=0. else -1)*f*((1.-mezcla)*medido+mezcla*xalto-oldx)
- # At the very top the mineral moldings are continuous with the existing neck.
- # Blend the small remaining depth offset into that fixed junction.
- cierre=1.-suavizar((p.z-5.31)/.255)
- syrel=(p.y-sy)/oldy
- if syrel<0.:
-  protector=1.-(1.-suavizar((p.z-2.72)/.90))*(1.-suavizar((abs(rel)-2.3)/2.8))
- else:protector=1.
- p.y+=syrel*(fondo_abombado(p.z)-oldy)*protector*cierre
+ radio=perfil_exterior(z,oldx)
+ if p.z>=5.31:
+  # Narrow collar transitions to the existing eave without changing the dome.
+  junta=suavizar((p.z-5.31)/.255)
+ else:junta=0.
+ depth=radio*(4.82/6.91)
+ depth=depth+(oldy-depth)*junta
+ # An entrance is an opening in the wall, not a second cross-section for the
+ # whole front. Leave only the immediate door returns on their fixing datum.
+ local=0.
+ if p.y<sy:
+  local=(1.-suavizar((abs(rel)-1.75)/.60))*(1.-suavizar((p.z-1.29)/.20))
+ depth=depth+(oldy-depth)*local
+ p.x=sx+rel*radio/oldx
+ p.y=sy+(p.y-sy)*depth/oldy
  return p
 bpy.context.view_layer.update()
 for item in list(C['02 Estadio central'].objects):
@@ -561,7 +560,7 @@ for item in list(C['02 Estadio central'].objects):
   inv=wm.inverted_safe()
   for v in item.data.vertices:
    p=wm@v.co
-   if item.name.startswith(('Fachada |','Zócalo |','Ventilación |','Acceso | mejilla')):p=modelar_pie(p)
+   if item.name.startswith(('Fachada |','Zócalo |','Ventilación |','Acceso | mejilla','Cornisa superior')):p=modelar_pie(p)
    p.z=estadio_cota(p.z); v.co=inv@p
   item.data.update()
  elif item.type=='CURVE' and item.name.startswith('Zócalo |'):

@@ -22,6 +22,7 @@ Esta rama desarrolla únicamente el estadio. El contexto en el render general es
 - V25: más volumen en el flanco inferior, sin cambiar el ancho máximo ni inclinar el anillo. A 22° y ancho máximo 90 px, el tramo de pared en la fila Y=116 pasa de 70,7 a 75,8 px. Cúpula, entrada, anillo y rótulo se conservan; comprobado de frente y en diagonal en Blender.
 - V26: se refina el retorno inferior y se amplía solo la longitud posterior del anillo plano. A igual cámara, el anillo proyecta 105,1 px de ancho en Y=108 frente a 91,2 px en V25. El frente, los niveles, el ancho total del anillo, la cubierta y el acceso permanecen en su sitio. Fondo físico todavía estimado hasta el cotejo con el terreno.
 - V27: material mineral marfil, acabado satinado y menor contraste de microtextura en los laterales y las molduras. Comparado bajo el mismo encuadre y luz; posición y geometría de 417 piezas verificadas sin cambios.
+- Prueba exterior: `scripts/cotejar_luz_exterior_estadio.py` añade un estudio de sol lateral y respuesta de color PBR Neutral al editable con cámara. El cotejo neutro y el exterior comparten exactamente la colección del estadio y la cámara; no se hornea luz ni se cambia el terreno local.
 - Anclaje conservado: X=-0,60; Y=2,50; pavimento base Z=0,025 (unidades de Blender).
 - La entrega de Actions incluye `modelo/Estadio_Central_Independiente.blend`, biblioteca de colección: importar **02 Estadio central** desde Blender. Los planos de revisión se guardan en `vistas`.
 

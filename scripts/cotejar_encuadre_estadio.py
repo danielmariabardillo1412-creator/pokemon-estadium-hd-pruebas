@@ -2,7 +2,8 @@ import bpy,sys,json,math
 from pathlib import Path
 from mathutils import Vector
 from bpy_extras.object_utils import world_to_camera_view
-p=Path(sys.argv[-1]);s=bpy.context.scene
+args=sys.argv[sys.argv.index('--')+1:]
+p=Path(args[0]);s=bpy.context.scene
 s.render.resolution_x=960;s.render.resolution_y=720;s.render.resolution_percentage=100
 s.render.film_transparent=True
 s.cycles.samples=24
@@ -36,7 +37,8 @@ def solve(theta,k):
  pos={n:zShift-proj[n]*k for n in targets}
  score=sum(weights[n]*(pos[n]-targets[n])**2 for n in targets)+.02*(math.degrees(theta)-8.5)**2
  return score,zShift,pos
-phi=min((math.radians(.25*i) for i in range(13,89)),key=lambda a:solve(a,unit)[0])
+phi=math.radians(float(args[1])) if len(args)>1 else min((math.radians(.25*i) for i in range(13,89)),key=lambda a:solve(a,unit)[0])
+if not math.radians(1)<phi<math.radians(80):raise ValueError('Inclinación de cotejo no válida')
 score,cy,ys=solve(phi,unit)
 dc=bpy.data.cameras.new('Cotejo a escala de la captura')
 cam=bpy.data.objects.new('Cotejo a escala de la captura',dc);s.collection.objects.link(cam)

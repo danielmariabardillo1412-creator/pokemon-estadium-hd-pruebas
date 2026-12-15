@@ -235,6 +235,7 @@ for ij,(x,y,z) in enumerate(v[:len(xy)]):
  if rr>1.48:continue
  guard=S(.81,1.48,math.hypot((x-11.44)/3.45,(y-4.0)/3.50))
  guard*=S(.60,1.33,math.hypot((x-11.8)/6.0,(y+8.66)/1.07))
+ guard*=S(.55,1.65,math.hypot(x-12.40,y+.70))
  # The side closest to the access stays lower than the irregular rear/outer bank.
  rim=S(.71,1.13,rr)*(1-S(1.15,1.47,rr))
  asym=.12+.80*S(-.3,.9,math.sin(a))+.31*S(-.35,.76,math.cos(a))

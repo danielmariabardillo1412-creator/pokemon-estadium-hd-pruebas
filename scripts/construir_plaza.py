@@ -201,6 +201,18 @@ for lo,hi in ((front_axis+.27,front_axis+math.tau-.27),):
   j=(i%m)%193; u=min(1.,min(j,192-j)/5.)
   v.co.z=.177+(v.co.z-.177)*(u*u*(3.-2.*u))
  curb.data.update()
+# The apron remains level, but its rear arc is fuller; keep the approach fixed.
+# The extension is wholly behind the near edge, not a hill or raised side skirt.
+def dar_fondo_al_anillo(v):
+ nx=(v.x-sx)/8.35
+ ny=(v.y-sy)/5.52
+ t=max(0.,min(1.,(ny+.39)/.56))
+ gain=t*t*t*(10.+t*(-15.+6.*t))
+ v.y+=gain*(.35+1.23*abs(nx)**2.4+1.15*max(ny,0.))
+for deck in C['02 Estadio central'].objects:
+ if deck.name.startswith(('Plataforma anclada','Paseo inmediato','Bordillo | canto claro')):
+  for v in deck.data.vertices:dar_fondo_al_anillo(v.co)
+  deck.data.update()
 # Crown and an uninterrupted band above the main access.
 band_curve('Cornisa superior de caliza',[(5.39,5.17,3.81),(5.463,5.017,3.70),(5.53,4.82,3.54),(5.559,4.70,3.46)],0,math.tau,stad_rib,128)
 # Structural ring between the white shoulder and the gold canopy; its dark face is
@@ -484,7 +496,7 @@ def estadio_cota(z):
  return z + max(0., min(z,5.82)-2.26)*.29
 # One horizontal-radius curve for the whole side, rather than a straight upper
 # wall stuck to a separate taper. Original shoulder elevation and roof stay put.
-perfil_lateral=((.26,5.47),(.40,5.75),(.82,6.38),(1.54,6.77),(2.14,6.88),(2.73,6.91),(3.10,6.84),(3.55,6.67),(4.06,6.49),(5.16,5.70))
+perfil_lateral=((.26,5.52),(.40,5.81),(.82,6.54),(1.54,6.82),(2.14,6.88),(2.73,6.91),(3.10,6.84),(3.55,6.67),(4.06,6.49),(5.16,5.70))
 sec_lateral=[(rb-ra)/(zb-za) for (za,ra),(zb,rb) in zip(perfil_lateral,perfil_lateral[1:])]
 pend_lateral=[sec_lateral[0]]+[2*a*b/(a+b) if a*b>0. else 0. for a,b in zip(sec_lateral,sec_lateral[1:])]+[(4.68-5.70)/(5.73-5.16)]
 def radio_curvo(z):

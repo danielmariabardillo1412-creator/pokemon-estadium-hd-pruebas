@@ -147,6 +147,8 @@ def pblend(a,b,t):return tuple(j+(k-j)*t for j,k in zip(a,b))
 def point(row,th,dx=0):
  z,r,d=row;return sx+(r+dx)*math.cos(th),sy+(d+dx)*math.sin(th),z
 def skin_piece(n,rows,a,b,m,depth=.073,nu=5):
+ if n.startswith('Fachada |') and rows[0][0]<3.:
+  rows=[pblend(p,q,k/5) for p,q in zip(rows,rows[1:]) for k in range(5)]+[rows[-1]]
  va=[point(r,a+(b-a)*j/nu,d) for d in (0,-depth) for r in rows for j in range(nu+1)]
  M=len(rows)*(nu+1);f=[]
  for side in range(2):
@@ -404,13 +406,35 @@ for side in (-1,1):
 # The measured roof keeps its own physical curve and is translated as one piece.
 def estadio_cota(z):
  return z + max(0., min(z,5.82)-2.26)*.29
+forma_pie=((.30,-1.34),(.82,-.99),(1.54,-.58),(2.14,-.27),(2.76,.11),(3.10,.17),(3.55,.09),(4.15,0.))
+sec_pie=[(db-da)/(zb-za) for (za,da),(zb,db) in zip(forma_pie,forma_pie[1:])]
+pend_pie=[sec_pie[0]]+[2*a*b/(a+b) if a*b>0. else 0. for a,b in zip(sec_pie,sec_pie[1:])]+[0.]
+def modelar_pie(p):
+ # The distal side walls return inward; keep the central access and its supports exact.
+ rel=p.x-sx
+ f=max(0.,min(1.,(abs(rel)-2.9)/3.45))
+ f=f*f*(3.-2.*f)
+ # Monotone cubic through the measured wall offsets; continuous tangent between rows.
+ z=max(forma_pie[0][0],min(p.z,forma_pie[-1][0]))
+ for i,((za,da),(zb,db)) in enumerate(zip(forma_pie,forma_pie[1:])):
+  if za<=z<=zb:
+   h=zb-za; u=(z-za)/h; u2=u*u;u3=u2*u
+   delta=(2*u3-3*u2+1)*da+(u3-2*u2+u)*h*pend_pie[i]+(-2*u3+3*u2)*db+(u3-u2)*h*pend_pie[i+1];break
+ p.x+=(1 if rel>=0. else -1)*f*delta
+ return p
+bpy.context.view_layer.update()
 for item in list(C['02 Estadio central'].objects):
  if item.type=='MESH':
   wm=item.matrix_world.copy()
   inv=wm.inverted_safe()
   for v in item.data.vertices:
-   p=wm@v.co; p.z=estadio_cota(p.z); v.co=inv@p
+   p=wm@v.co
+   if item.name.startswith(('Fachada |','Zócalo |','Ventilación |','Acceso | mejilla')):p=modelar_pie(p)
+   p.z=estadio_cota(p.z); v.co=inv@p
   item.data.update()
+ elif item.type=='CURVE' and item.name.startswith('Zócalo |'):
+  for spline in item.data.splines:
+   for q in spline.points:q.co=(*modelar_pie(q.co.to_3d()),1)
  elif item.type=='CURVE' and item.name.startswith('Cubierta |'):
   item.location.z+=estadio_cota(5.82)-5.82
 assert shelln==46

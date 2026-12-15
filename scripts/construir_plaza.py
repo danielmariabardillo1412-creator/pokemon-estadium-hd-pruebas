@@ -211,7 +211,7 @@ cube('Vestíbulo | losa integrada en el dintel',0,wy-.05,1.979,4.08,1.26,.194,st
 cube('Vestíbulo | goterón del alero',0,wy-.674,1.962,4.08,.056,.078,stad_metal,.012)
 for i in range(6):
  x=(i-2.5)*.51
- cube('Puertas | luz de vidrio en su marco',x,inner-.02,.295,.468,.096,1.275,stad_glass,.014)
+ cube('Puertas | luz de vidrio en su marco',x,inner-.054,.398,.446,.028,1.14,stad_glass,.014)
  cube('Puertas | zócalo de aluminio',x,inner-.083,.293,.471,.028,.143,stad_metal,.007)
  cube('Puertas | manilla horizontal',x,inner-.109,.817,.274,.021,.027,stad_metal,.009)
 for i in range(7):
@@ -249,8 +249,9 @@ for i in range(3):
  for side in (-1,1):
   pass
 rear_y=sy+4.295
+rear_metal=mat('Estadio | chapa de la puerta de servicio',(.126,.164,.183),.47,.66)
 for i in range(2):
- cube('Servicio posterior | hoja negra',(.36 if i else -.36),rear_y,.294,.688,.12,1.505,stad_glass)
+ cube('Servicio posterior | hoja negra',(.36 if i else -.36),rear_y,.294,.688,.12,1.505,rear_metal)
 cube('Servicio posterior | cubrejuntas',0,rear_y+.062,.277,.051,.041,1.60,stad_metal)
 for side in (-1,1):
  cube('Servicio posterior | jamba',side*.753,rear_y+.04,.275,.058,.13,1.60,stad_metal)
@@ -261,12 +262,12 @@ for i in range(3):
 
 # Glazed entrance and fitted recess: preserve the exterior envelope and the sole building datum.
 door_bs=next(n for n in stad_glass.node_tree.nodes if n.type=='BSDF_PRINCIPLED')
-door_bs.inputs['Base Color'].default_value=(.31,.43,.48,1)
-door_bs.inputs['Roughness'].default_value=.18
+door_bs.inputs['Base Color'].default_value=(.55,.67,.73,1)
+door_bs.inputs['Roughness'].default_value=.095
 door_bs.inputs['Metallic'].default_value=.04
-door_bs.inputs['Transmission Weight'].default_value=.82
+door_bs.inputs['Transmission Weight'].default_value=.96
 door_bs.inputs['IOR'].default_value=1.46
-door_bs.inputs['Coat Weight'].default_value=.22
+door_bs.inputs['Coat Weight'].default_value=.08
 door_bs.inputs['Coat Roughness'].default_value=.14
 # Broad inscription attached letter by letter to the stadium's curved mineral band.
 stad_name_edge=mat('Estadio | canto de las letras',(.63,.74,.78),.34,.34)
@@ -358,6 +359,39 @@ for i in range(5):
 cube('Servicio posterior | botonera',.615,rear_y+.095,1.025,.091,.028,.153,tread,.010)
 cube('Servicio posterior | botón bajo relieve',.615,rear_y+.112,1.091,.028,.013,.027,lightglass,.004)
 
+# The vestibule is now legible through relatively thin panes.
+# Kept inside the existing walls, without changing the map or making a playable interior.
+lobby_ceiling=mat('Estadio | plafón opal del vestíbulo',(.82,.76,.62),.44,0,1.25)
+lobby_finish=mat('Estadio | piedra del vestíbulo',(.62,.54,.414),.67)
+lobby_floor=mat('Estadio | terrazo del vestíbulo',(.47,.431,.365),.48)
+cube('Vestíbulo | terrazo continuo',0,inner+.42,.353,3.535,.865,.019,lobby_floor,.007)
+for side in (-1,1):
+ cube('Vestíbulo | retorno de piedra hacia adentro',side*1.63,inner+.47,.372,.088,.72,1.45,lobby_finish,.009)
+ cube('Vestíbulo | rodapié al fondo',side*1.58,inner+.40,.363,.063,.76,.118,tread,.007)
+ cube('Vestíbulo | pantalla lateral de paso',side*1.26,inner+.67,.386,.466,.057,1.245,lobby_finish,.010)
+ cube('Vestíbulo | trazo del solado',side*.83,inner+.41,.372,.021,.775,.006,tread,.002)
+ cube('Vestíbulo | línea indirecta bajo plafón',side*.90,inner+.38,1.871,.074,.65,.025,lobby_ceiling,.009)
+ cube('Vestíbulo | encuentro superior de jamba',side*1.79,wy+.26,1.821,.16,.67,.13,stad_rib,.016)
+# Use slim perimeter hardware and let the crystal, not the metal, occupy most of the opening.
+for i in range(6):
+ x=(i-2.5)*.51
+ for edge in (-1,1):
+  cube('Puertas | perfilería fina del cristal',x+edge*.224,inner-.067,.391,.019,.032,1.165,stad_metal,.004)
+ cube('Puertas | marco superior del cristal',x,inner-.066,1.529,.468,.037,.026,stad_metal,.004)
+ cube('Puertas | punto de anclaje de manilla',x-.10,inner-.102,.805,.045,.025,.042,tread,.004)
+ cube('Puertas | punto de anclaje de manilla',x+.10,inner-.102,.805,.045,.025,.042,tread,.004)
+# Feedback fixtures sit in the jambs rather than protruding across access.
+for side in (-1,1):
+ cube('Acceso | lector encastrado en jamba',side*1.83,wy-.12,.984,.082,.043,.144,stad_metal,.013)
+ cube('Acceso | testigo de lector',side*1.83,wy-.148,1.080,.034,.014,.017,lightglass,.004)
+# A reachable side landing joins the small local height change without erasing the frontal steps.
+for side in (-1,1):
+ xx=sx+side*2.29
+ y0=wy-.015; y1=wy+.35
+ # Two changes of level are within the original base. The edges are real closed meshes.
+ va=[(xx+u*w,y,z0) for z0 in (.247,.268) for y,w in ((y0,.17),(y1,.18)) for u in (-1,1)]
+ vv=[(x,y,z+(0.038 if i>=6 else 0)) for i,(x,y,z) in enumerate(va)]
+ mesh('Acceso | encuentro inclinado de los laterales',vv,[(0,2,3,1),(4,5,7,6),(0,1,5,4),(2,6,7,3),(0,4,6,2),(1,3,7,5)],stad_concrete,.011)
 assert shelln==180
 group='03 Laboratorio'
 x,y=-10.87,.74
@@ -515,7 +549,7 @@ if '--detalle' in cli_args:
 stad_collection=C['02 Estadio central']
 assert len(stad_collection.objects)>270
 bpy.data.libraries.write(str((root/'modelo'/'Estadio_Central_Independiente.blend').resolve()),{stad_collection},fake_user=True,compress=True)
-stad_audit={'anclaje':[sx,sy,.025],'paneles_fachada':shelln,'panos_cupula':36,'altura_cubierta':1.43,'rotulo_curvo':7,'rejilla_umbral':44,'objetos':len(stad_collection.objects),'recursos_externos':0,'trabajo_local_007_editado':False,'integrado_en_el_juego':False,'paseo_de_la_plaza_incluido':False}
+stad_audit={'anclaje':[sx,sy,.025],'paneles_fachada':shelln,'panos_cupula':36,'altura_cubierta':1.43,'rotulo_curvo':7,'rejilla_umbral':44,'panos_vidrio':6,'objetos':len(stad_collection.objects),'recursos_externos':0,'trabajo_local_007_editado':False,'integrado_en_el_juego':False,'paseo_de_la_plaza_incluido':False}
 (root/'modelo'/'Estadio_Inspeccion.json').write_text(json.dumps(stad_audit,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
 group='10 Camaras e iluminacion'
 sc.cycles.samples=34 if portable else 28
@@ -526,7 +560,7 @@ for o in bpy.data.objects:
  if o.type not in {'LIGHT','CAMERA'} and not o.hide_render and o.name not in stad_collection.objects:
   o.hide_render=True;excluded.append(o)
 group='02 Estadio central'
-box('Base neutra solo para la foto',sx,sy,-.10,100,100,.10,stad_base,0)
+box('Base neutra solo para la foto',sx,sy,-.10,100,100,.10,mat('Estudio | suelo neutro',(.44,.43,.39),.86),0)
 group='10 Camaras e iluminacion'
 sc.camera=camera('Inspección de fachada',(-9.8,-19.4,10.5),(-.60,2.5,2.95),14.45)
 sc.render.filepath=str((root/'vistas'/'Estadio_Fachada.png').resolve())

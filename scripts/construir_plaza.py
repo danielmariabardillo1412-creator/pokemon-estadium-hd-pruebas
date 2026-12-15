@@ -465,7 +465,7 @@ stad_audit={'anclaje':[sx,sy,.025],'paneles_fachada':shelln,'panos_cupula':36,'a
 (root/'modelo'/'Estadio_Inspeccion.json').write_text(json.dumps(stad_audit,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
 group='10 Camaras e iluminacion'
 sc.cycles.samples=28 if portable else 24
-sc.cycles.use_denoising=True
+sc.cycles.use_denoising=not portable
 sc.render.resolution_x=960;sc.render.resolution_y=720;sc.render.resolution_percentage=100
 excluded=[]
 for o in bpy.data.objects:

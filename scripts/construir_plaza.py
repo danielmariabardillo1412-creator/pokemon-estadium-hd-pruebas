@@ -337,7 +337,7 @@ for g,(x1,x2) in zip('STADIUM',((122,129.7),(130.5,138.3),(139.1,147.2),(148,156
  y=sy-ay*math.sqrt(1-(x/ax)**2)
  turn=math.atan(ay*x/(ax*ax*math.sqrt(1-(x/ax)**2)))
  ancho=(x2-x1)*scale/math.cos(turn)*(.974 if g not in 'SM' else 1.)
- letra_recortada(g,ancho,(1.58 if g not in 'SU' else 1.61),(sx+x,y-.116,2.34),(math.radians(78),0,turn))
+ letra_recortada(g,ancho,(1.58 if g not in 'SU' else 1.61),(sx+x,y-.149,1.38),(math.radians(85),0,turn))
 # Bring the foyer opening into the oval shell, with lateral shell returns.
 for side in (-1,1):
  lo,hi=sorted((front_axis+side*.293,front_axis+side*.402))
@@ -460,6 +460,24 @@ for side in (-1,1):
  va=[(xx+u*w,y,z0) for z0 in (.247,.268) for y,w in ((y0,.17),(y1,.18)) for u in (-1,1)]
  vv=[(x,y,z+(0.038 if i>=6 else 0)) for i,(x,y,z) in enumerate(va)]
  mesh('Acceso | encuentro inclinado de los laterales',vv,[(0,2,3,1),(4,5,7,6),(0,1,5,4),(2,6,7,3),(0,4,6,2),(1,3,7,5)],stad_concrete,.011)
+# Low vestibule in the opening view. Keep the terrace and threshold at their
+# original datum; only the foyer leaves/hardware/soffit follow the lowered lintel.
+bpy.context.view_layer.update()
+for entry in list(C['02 Estadio central'].objects):
+ name0=entry.name
+ if name0.startswith('Vestíbulo |') and entry.type=='LIGHT':
+  entry.location.z=.306+(entry.location.z-.306)*.55
+  continue
+ if not name0.startswith(('Vestíbulo |','Puertas |','Entrada |','Acceso | lector','Acceso | testigo')) or entry.type!='MESH':continue
+ M0=entry.matrix_world.copy()
+ Mi=M0.inverted_safe()
+ for v in entry.data.vertices:
+  p=M0@v.co
+  if p.z>.306:p.z=.306+(p.z-.306)*.55
+  v.co=Mi@p
+ entry.data.update()
+# Continuous mineral carrier above the lowered lintel, with physical returns on each side.
+skin_piece('Fachada | retorno bajo del rótulo',[(1.295,6.886,4.802),(1.60,6.892,4.806),(1.90,6.90,4.81),(2.14,6.861,4.78)],front_axis-.298,front_axis+.298,stad_wall[1],.13,44)
 # Grow only the upper mineral shell; keep the vestibule and terrace on their datum.
 # The measured roof keeps its own physical curve and is translated as one piece.
 def estadio_cota(z):

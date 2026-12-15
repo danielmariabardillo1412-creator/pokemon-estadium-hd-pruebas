@@ -84,17 +84,21 @@ spans=[(a,b-a) for a,b in zip(center,center[1:])]
 def H(x,y):
  z=.035+.071*math.sin(x*.29)*math.sin(y*.57)
  # The castle has a proper shoulder in the hillside, not a separate rock pile.
- z+=3.21*G(x,y,-13.10,7.47,4.50,3.25)
+ z+=3.72*G(x,y,-13.45,7.72,4.25,3.45)
+ z+=.58*G(x,y,-15.10,6.00,2.1,2.1)
+ z-=.44*G(x,y,-11.45,5.08,1.35,1.46)
  z+=.58*G(x,y,-14.5,9.25,4.35,2.72)
  z+=.50*G(x,y,-5.85,9.30,5.20,2.20)
  z+=.23*G(x,y,-11.15,7.78,4.5,2.59)*math.sin(.97*(x+12.0)+.42*y)
  z+=.13*G(x,y,-14,9.3,4.0,3.4)*math.sin(2.40*y+.44*x)
- K=math.hypot((x+13.22)/1.52,(y-7.67)/1.18)
- z=z+(3.32-z)*(1-S(.65,1.33,K))
+ K=math.hypot((x+13.35+.24*(y-7.67))/1.76,(y-7.77)/1.42)
+ z=z+(3.84-.035*(y-7.77)-z)*(1-S(.60,1.44,K))
  z+=.57*G(x,y,3.0,-7.2,5.3,2.)
- e=math.hypot((x-(11.70+.14*(y-4.1)))/3.96,(y-4.24)/3.14)
- z=z+(2.167-z)*(1-S(.55,1.32,e))
- z+=.66*G(x,y,14.4,8.55,6.0,3.5)
+  # Game Boy: a gently elongated bench cut into the slope, not a circular cone.
+ e=(((x-(11.96+.26*(y-4.24)))/3.82)**4+((y-4.49)/2.82)**4)**.25
+ z=z+(2.173-z)*(1-S(.63,1.33,e))
+ z+=.84*G(x,y,13.4,7.28,5.25,1.82)*(1-(1-S(.59,1.23,e)))
+ z+=.45*G(x,y,14.45,8.78,5.15,3.5)
  # Contiguous foothills and two mountain runs, integrated in the land mesh.
  z+=S(9.1,23.5,y)*(.42+.70*G(x,y,2,20,23,10))
  z+=3.55*G(x,y,-16.3,21.4,7.0,4.65)+2.25*G(x,y,-6.8,24.3,9.1,6.8)
@@ -105,11 +109,18 @@ def H(x,y):
  for xa,ya,rx,ry,h in pads.values():
   p=math.hypot((x-xa)/rx,(y-ya)/ry)
   z=z+(h-z)*(1-S(.83,1.45,p))
- f=math.hypot((x-12.1)/5.08,(y+3.68)/3.37)
- z=z+(.086-z)*(1-S(.70,1.0,f))
- z+=(.62*G(x,y,12.6,-.93,5.15,1.55)+.34*G(x,y,16.05,-3.96,1.80,3.75))*S(.64,1.28,f)
- z-=.075*G(x,y,7.88,-1.54,1.3,1.62)
- z+=.13*G(x,y,-14,9.3,4.0,3.4)*math.sin(2.40*y+.44*x)
+ # Field: uneven natural basin open to the south-west, with a higher earthen back.
+ dx=(x-12.40)/4.99;dy=(y+3.99)/3.21
+ a=math.atan2(dy,dx)
+ radial=1+.052*math.sin(3*a+.62)+.042*math.sin(5*a-.33)
+ f=math.hypot(dx,dy)/radial
+ floor=.067+.023*dx-.015*dy
+ rim=(.21+.53*S(-.35,.76,math.sin(a))+.28*S(-.40,.81,math.cos(a)))
+ rim*=.32+.68*S(-.96,-.24,math.cos(a))
+ blend=(1-S(.72,1.32,f))
+ z+=(floor-z)*blend
+ bank=S(.74,1.02,f)*(1-S(1.05,1.47,f))
+ z+=rim*bank*(1.0+.12*math.sin(4*a+.57))
  for xx,yy,rx,ry in [(-.60,2.5,5.5,4.5),(-10.87,.74,2.7,1.66),(-7.65,-6.03,2.30,1.51)]:
   z=z+(.035-z)*(1-S(.89,1.27,math.hypot((x-xx)/rx,(y-yy)/ry)))
  # Mould only the ground near the protected deck. No node is moved.
@@ -178,11 +189,12 @@ for n,(x,y,rx,ry,z) in pads.items():
 s.camera=persp
 s.render.filepath='//Perspectiva_Tierra_Firme.png'
 bpy.context.preferences.filepaths.save_version=0
-bpy.ops.wm.save_as_mainfile(filepath=str(out/'Plaza_Terreno_003.blend'))
+bpy.ops.wm.save_as_mainfile(filepath=str(out/'Plaza_Terreno_004.blend'))
 bpy.ops.render.render(write_still=True)
 s.camera=cam
 s.render.filepath=str(out/'Terreno_Referencia.png')
 bpy.ops.render.render(write_still=True)
+# report portable independent measurements
 print('GROUND_AND_BRIDGE',open_edges,len(land.data.vertices),len(bridge),original)
 assert original==fingerprint()
 tree=BVHTree.FromPolygons([p.co.copy() for p in land.data.vertices],[tuple(p.vertices) for p in land.data.polygons])
@@ -215,6 +227,12 @@ parcelas={name:support(name,*pad) for name,pad in pads.items()}
 for name,q in parcelas.items():assert q['desnivel']<.16,(name,q)
 connect=[terreno(x,y) for x in (-17,-10,-3,4,11,18) for y in range(7,43)]
 assert all(z is not None and z>water+.18 for z in connect),[(i,z) for i,z in enumerate(connect) if z is None or z<=water+.18]
+relieve={}
+for n,X,Y in [('alto_castillo',-13.35,7.77),('pie_del_castillo',-13.35,3.65),('terraza_Game_Boy',11.70,4.46),('pie_terraza',11.70,1.23),('fondo_del_campo',12.40,-3.99),('talud_detras_del_campo',12.40,-.7),('acceso_bajo_del_campo',7.9,-4.05)]:
+ relieve[n]=round(terreno(X,Y),3)
+assert relieve['alto_castillo']-relieve['pie_del_castillo']>1.3,relieve
+assert relieve['talud_detras_del_campo']-relieve['fondo_del_campo']>.38,relieve
+assert relieve['terraza_Game_Boy']-relieve['pie_terraza']>.6,relieve
 for o in bridge:show(o,not o.name.startswith('Pila de puente'))
 s.render.filepath=str(out/'Control_Encaje_Viaducto.png')
 s.cycles.samples=7
@@ -234,4 +252,13 @@ cam2.location=(0,13.,95.)
 cam2.rotation_euler=(Vector((0,13.,0))-cam2.location).to_track_quat('-Z','Y').to_euler()
 dat.ortho_scale=83;s.render.filepath=str(out/'Planta_Terreno.png')
 bpy.ops.render.render(write_still=True)
-(out/'QA_Terreno.json').write_text(json.dumps({'malla_cerrada':open_edges==0,'vertices':len(land.data.vertices),'cotas':checks,'huella_puente_igual':original==fingerprint(),'elementos_puente_resguardados':len(bridge),'retaguardia_es_tierra_firme':True,'sondeos_continuidad_tierra_firme':len(connect),'parcelas_reservadas':parcelas,'puntos_visibles_trazados':sum(0<=u<320 for u,_ in front),'controles_frente_fuera_de_cuadro':sum(not 0<=u<320 for u,_ in front),'puntos_inferidos_trasera':len(rear),'error_max_proyeccion_px':round(max(front_delta),6),'muestras_despiece_tablero':len(clear),'gálibo_mínimo_tablero_suelo':round(min(clear),4)},indent=2),encoding='utf8')
+# Low-angle inspection views make the unbuilt landforms readable.
+for name,loc,at,scale in [
+ ('Relieve_Loma',(-17.8,-1.4,6.0),(-13.1,6.8,1.9),13.1),
+ ('Relieve_Terraza_y_Campo',(22,-13,9.1),(12.48,-.55,1.1),18.1)]:
+ detail=createcam(name,loc,at)
+ detail.data.type='ORTHO';detail.data.ortho_scale=scale
+ s.camera=detail;s.render.filepath=str(out/(name+'.png'))
+ s.render.resolution_x=900;s.render.resolution_y=650
+ bpy.ops.render.render(write_still=True)
+(out/'QA_Terreno.json').write_text(json.dumps({'malla_cerrada':open_edges==0,'vertices':len(land.data.vertices),'cotas':checks,'huella_puente_igual':original==fingerprint(),'elementos_puente_resguardados':len(bridge),'retaguardia_es_tierra_firme':True,'cotas_de_las_formas':relieve,'sondeos_continuidad_tierra_firme':len(connect),'parcelas_reservadas':parcelas,'puntos_visibles_trazados':sum(0<=u<320 for u,_ in front),'controles_frente_fuera_de_cuadro':sum(not 0<=u<320 for u,_ in front),'puntos_inferidos_trasera':len(rear),'error_max_proyeccion_px':round(max(front_delta),6),'muestras_despiece_tablero':len(clear),'gálibo_mínimo_tablero_suelo':round(min(clear),4)},indent=2),encoding='utf8')

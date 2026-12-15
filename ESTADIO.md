@@ -15,7 +15,8 @@ Esta rama desarrolla únicamente el estadio. El contexto en el render general es
 - V18: apoyo perimetral de caliza entre el pavimento anular y el arranque de la envolvente. Canto claro bajo en el perímetro, rebajado delante del acceso. Conserva el perfil ancho y curvo de V17, el vestíbulo, el rótulo y la cubierta.
 - V19: el rótulo se reconstruye como siete mallas macizas con caras esmaltadas y cantos, sin tipografía externa ni textura fotográfica. Conserva el ancho aproximado del 64 % del cuerpo blanco y queda separado del marco de la puerta. No altera la fachada, la cubierta ni el apoyo.
 - V20: rebaje real entre cúpula y cornisa con franja oscura continua y montantes de metal discretos. Revisión frontal y oblicua, cotejada visualmente con la referencia; las piezas de la cubierta, el acceso, el rótulo y el anillo inferior permanecen idénticas.
+- V21: esmalte amarillo satinado no emisivo en la cubierta, con matiz más limpio y juntas moderadas. Ambos renders comparados bajo la misma cámara y luz. Las 416 piezas conservan posición y geometría. La apariencia con la luz de la plaza local queda pendiente.
 - Anclaje conservado: X=-0,60; Y=2,50; pavimento base Z=0,025 (unidades de Blender).
 - La entrega de Actions incluye `modelo/Estadio_Central_Independiente.blend`, biblioteca de colección: importar **02 Estadio central** desde Blender. Los planos de revisión se guardan en `vistas`.
 
-No se modifica el terreno local, no se incorporan mapas, capturas ni texturas originales y no se integra en el juego. [Prueba del pase actual en Actions](https://github.com/danielmariabardillo1412-creator/pokemon-estadium-hd-pruebas/actions/runs/49498034209).
+No se modifica el terreno local, no se incorporan mapas, capturas ni texturas originales y no se integra en el juego. [Prueba del pase actual en Actions](https://github.com/danielmariabardillo1412-creator/pokemon-estadium-hd-pruebas/actions/runs/49500907649).

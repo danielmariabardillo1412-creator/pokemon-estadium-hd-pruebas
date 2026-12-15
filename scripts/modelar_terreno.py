@@ -43,23 +43,38 @@ steep=nd.new('ShaderNodeMapRange');steep.clamp=True
 for key,val in [('From Min',.58),('From Max',.80),('To Min',1.0),('To Max',.0)]:steep.inputs[key].default_value=val
 b.links.new(normz.outputs['Z'],steep.inputs['Value'])
 mix=nd.new('ShaderNodeMixRGB');b.links.new(steep.outputs[0],mix.inputs[0]);b.links.new(ramp.outputs['Color'],mix.inputs[1]);mix.inputs[2].default_value=(.24,.19,.12,1);b.links.new(mix.outputs[0],shader.inputs['Base Color'])
-rock=mat('Afloramiento | arenisca y margas estratificadas',(.29,.215,.126));mats.append(rock)
-rr=rock.node_tree;rn=rr.nodes
-rgeo=rn.new('ShaderNodeNewGeometry');rs=rn.new('ShaderNodeSeparateXYZ');rr.links.new(rgeo.outputs['Position'],rs.inputs[0])
-def calc(op,a,b):
- nd=rn.new('ShaderNodeMath');nd.operation=op
+# Blend stone into turf by location and slope, never by hard triangle borders.
+def mathn(op,a,b):
+ n=nd.new('ShaderNodeMath');n.operation=op
  for i,v in enumerate((a,b)):
-  if isinstance(v,(float,int)):nd.inputs[i].default_value=v
-  else:rr.links.new(v,nd.inputs[i])
- return nd.outputs[0]
-rnoise=rn.new('ShaderNodeTexNoise');rnoise.inputs['Scale'].default_value=2.35;rr.links.new(rgeo.outputs['Position'],rnoise.inputs['Vector'])
-t=calc('ADD',calc('ADD',calc('MULTIPLY',rs.outputs['Z'],25.5),calc('MULTIPLY',rs.outputs['X'],1.95)),calc('MULTIPLY',rnoise.outputs['Fac'],4.25))
-vband=calc('ADD',.5,calc('MULTIPLY',calc('SINE',t,0),.5))
-col=rn.new('ShaderNodeValToRGB')
-for node,pos,color in [(col.color_ramp.elements[0],.10,(.215,.159,.099,1)),(col.color_ramp.elements[1],.86,(.43,.322,.216,1))]:node.position=pos;node.color=color
-rr.links.new(vband,col.inputs[0]);rd=next(n for n in rn if n.type=='BSDF_PRINCIPLED');rr.links.new(col.outputs['Color'],rd.inputs['Base Color'])
-bump=rn.new('ShaderNodeBump');bump.inputs['Strength'].default_value=.31;bump.inputs['Distance'].default_value=.095
-rr.links.new(vband,bump.inputs['Height']);rr.links.new(bump.outputs[0],rd.inputs['Normal'])
+  if isinstance(v,(float,int)):n.inputs[i].default_value=v
+  else:b.links.new(v,n.inputs[i])
+ return n.outputs[0]
+loc=nd.new('ShaderNodeNewGeometry');xyz=nd.new('ShaderNodeSeparateXYZ');b.links.new(loc.outputs['Position'],xyz.inputs[0])
+X,Y,Z=(xyz.outputs[k] for k in ('X','Y','Z'))
+def mul(a,b):return mathn('MULTIPLY',a,b)
+def add(a,b):return mathn('ADD',a,b)
+def ss(v,a,c,l=0,h=1):
+ t=nd.new('ShaderNodeMapRange');t.clamp=True;t.interpolation_type='SMOOTHSTEP'
+ for k,val in [('From Min',a),('From Max',c),('To Min',l),('To Max',h)]:t.inputs[k].default_value=val
+ b.links.new(v,t.inputs['Value'])
+ return t.outputs[0]
+nx=mul(add(X,13.66),1/4.15);ny=mul(add(Y,7.30),1/2.95)
+reg=ss(add(mul(nx,nx),mul(ny,ny)),.45,1.0,1,0)
+rock_noise=nd.new('ShaderNodeTexNoise');rock_noise.inputs['Scale'].default_value=1.44;rock_noise.inputs['Detail'].default_value=3.0
+b.links.new(loc.outputs['Position'],rock_noise.inputs['Vector']);rn=rock_noise.outputs['Fac']
+slope=ss(add(normz.outputs['Z'],mul(rn,.18)),.53,.81,1,0)
+zone=mul(mul(reg,slope),mul(ss(Z,1.05,1.74),ss(Z,3.35,3.80,1,0)))
+wav=mathn('SINE',add(add(mul(Z,12.5),mul(X,2.1)),mul(rn,7.4)),0)
+stonev=add(add(.47,mul(wav,.094)),mul(add(rn,-.44),.70))
+rc=nd.new('ShaderNodeValToRGB')
+rc.color_ramp.elements[0].color=(.199,.145,.082,1)
+rc.color_ramp.elements[1].color=(.385,.285,.169,1)
+b.links.new(stonev,rc.inputs[0])
+m2=nd.new('ShaderNodeMixRGB');b.links.new(zone,m2.inputs[0]);b.links.new(mix.outputs[0],m2.inputs[1]);b.links.new(rc.outputs[0],m2.inputs[2])
+b.links.new(m2.outputs[0],shader.inputs['Base Color'])
+bump=nd.new('ShaderNodeBump');bump.inputs['Strength'].default_value=.13;bump.inputs['Distance'].default_value=.031
+b.links.new(mul(stonev,zone),bump.inputs['Height']);b.links.new(bump.outputs[0],shader.inputs['Normal'])
 def mesh(n,v,f,mi,materials=mats):
  g=bpy.data.meshes.new(n);g.from_pydata(v,[],f);g.materials.clear()
  for a in materials:g.materials.append(a)
@@ -158,7 +173,7 @@ def H(x,y):
   wall=G(x,y,-14.08,6.51,2.61,.62)
   ribs=(.17*math.sin(5.17*xx+.55*yy)+.11*math.sin(8.67*xx-1.6*yy)) * G(x,y,-13.75,6.48,2.76,.97)
   strata=.112*math.sin(11.9*yy+.82*xx)*wall
-  h=.34+3.46*m+.50*ramp+.29*wall+ribs+strata
+  h=.34+3.46*m+.50*ramp+.24*wall+.43*ribs+.24*strata
   shelf=1-S(.79,1.12,cap)
   h+=(3.85+.049*xx-.026*yy-h)*shelf
   # The eastern shoulder reserves room for the original winding access; no path mesh.
@@ -188,7 +203,7 @@ for f in faces:
  norm=(Vector(v[f[1]])-Vector(v[f[0]])).cross(Vector(v[f[2]])-Vector(v[f[0]])).normalized()
  exposure=.69+.09*math.sin(x*3.2+y*2.7)+.035*math.cos(x*6.4)
  at_scarp=math.hypot((x+13.66)/3.89,(y-7.39)/2.75)<.92 and -18<x<-10.43 and 1.08<z<3.68
- indices.append(7 if at_scarp and abs(norm.z)<exposure and '--base-montana' not in sys.argv else 0)
+ indices.append(0)
 loops=[[lookup[i] for i in range(n)]]
 for dz,offset in [(.21,.045),(.47,.105),(.76,.19),(None,.25)]:
  loop=[]
@@ -310,4 +325,4 @@ for name,loc,at,scale in [
  s.camera=detail;s.render.filepath=str(out/(name+'.png'))
  s.render.resolution_x=900;s.render.resolution_y=650
  bpy.ops.render.render(write_still=True)
-(out/'QA_Terreno.json').write_text(json.dumps({'malla_cerrada':open_edges==0,'vertices':len(land.data.vertices),'cotas':checks,'huella_puente_igual':original==fingerprint(),'elementos_puente_resguardados':len(bridge),'retaguardia_es_tierra_firme':True,'cotas_de_las_formas':relieve,'caras_estrato_castillo':indices.count(7),'limites_escultura_castillo':[-18.52,-8.80,3.64,11.16],'sondeos_continuidad_tierra_firme':len(connect),'parcelas_reservadas':parcelas,'puntos_visibles_trazados':sum(0<=u<320 for u,_ in front),'controles_frente_fuera_de_cuadro':sum(not 0<=u<320 for u,_ in front),'puntos_inferidos_trasera':len(rear),'error_max_proyeccion_px':round(max(front_delta),6),'muestras_despiece_tablero':len(clear),'gálibo_mínimo_tablero_suelo':round(min(clear),4)},indent=2),encoding='utf8')
+(out/'QA_Terreno.json').write_text(json.dumps({'malla_cerrada':open_edges==0,'vertices':len(land.data.vertices),'cotas':checks,'huella_puente_igual':original==fingerprint(),'elementos_puente_resguardados':len(bridge),'retaguardia_es_tierra_firme':True,'cotas_de_las_formas':relieve,'limites_escultura_castillo':[-18.52,-8.80,3.64,11.16],'sondeos_continuidad_tierra_firme':len(connect),'parcelas_reservadas':parcelas,'puntos_visibles_trazados':sum(0<=u<320 for u,_ in front),'controles_frente_fuera_de_cuadro':sum(not 0<=u<320 for u,_ in front),'puntos_inferidos_trasera':len(rear),'error_max_proyeccion_px':round(max(front_delta),6),'muestras_despiece_tablero':len(clear),'gálibo_mínimo_tablero_suelo':round(min(clear),4)},indent=2),encoding='utf8')

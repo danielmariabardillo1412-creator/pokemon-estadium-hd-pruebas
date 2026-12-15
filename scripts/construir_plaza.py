@@ -271,17 +271,19 @@ door_bs.inputs['Coat Roughness'].default_value=.14
 # Broad inscription attached letter by letter to the stadium's curved mineral band.
 stad_name_edge=mat('Estadio | canto de las letras',(.63,.74,.78),.34,.34)
 band_curve('Acceso | paño curvo que soporta el nombre',[(2.114,5.21,4.18),(2.195,5.185,4.16),(2.48,5.063,4.07),(2.79,4.94,3.96)],front_axis-.55,front_axis+.55,stad_rib,88)
-for x,g in zip((-2.42,-1.69,-.98,-.25,.43,1.13,2.02),'STADIUM'):
+for x,g in zip((-2.18,-1.56,-.92,-.23,.29,.80,1.62),'STADIUM'):
  ax,ay=5.112,4.095
  y=sy-ay*math.sqrt(1-(x/ax)**2)
  turn=math.atan(ay*x/(ax*ax*math.sqrt(1-(x/ax)**2)))
- for label,offset,bev,thick,material in (('canto',.035,.035,.067,stad_name_edge),('frente',.111,.010,.023,stad_letter)):
+ for label,offset,bev,thick,material in (('canto',.035,.035,.067,stad_name_edge),('frente',.089,.008,.017,stad_letter)):
   o=sign('Nombre | '+g+' '+label,g,sx+x,y-offset,2.17,.944,material)
   o.rotation_euler.z=turn
   o.data.extrude=thick;o.data.bevel_depth=bev
 # Through the glass, a deep entrance reads as an interior rather than blue metal doors.
 backpanel=bpy.data.objects.get('Vestíbulo | fondo continuo')
-if backpanel:backpanel.location.y+=.61
+if backpanel:
+ backpanel.location.y+=.61
+ backpanel.data.materials[0]=stad_concrete
 cube('Vestíbulo | losa interior continua',0,inner+.36,.239,3.54,.87,.104,stad_concrete,.018)
 cube('Vestíbulo | cielo raso detrás de las puertas',0,inner+.30,1.894,3.51,.79,.064,stad_metal,.016)
 lightwall=mat('Estadio | chapa cálida de vestíbulo',(.36,.29,.187),.64,.06,.09)
@@ -290,6 +292,9 @@ for side in (-1,1):
  cube('Vestíbulo | panel interior lateral',side*1.72,inner+.32,.42,.072,.76,1.38,lightwall,.013)
  cube('Vestíbulo | luz cálida detrás de puerta',side*.99,inner+.69,1.34,.62,.038,.096,lightglass,.013)
  cube('Vestíbulo | pilar de la segunda entrada',side*.92,inner+.65,.32,.115,.098,1.51,stad_metal,.010)
+d=bpy.data.lights.new('Vestíbulo | luz indirecta cálida','AREA')
+d.energy=16;d.color=(1,.81,.62);d.shape='RECTANGLE';d.size=1.6;d.size_y=.43
+o=bpy.data.objects.new(d.name,d);collection(group).objects.link(o);o.location=(sx,inner+.21,1.80)
 cube('Vestíbulo | dintel interior retraído',0,inner+.66,1.827,1.97,.104,.11,stad_metal,.018)
 for i in range(3):
  cube('Vestíbulo | junta de solado interior',0,inner+.17+i*.177,.346,3.48,.013,.012,stad_joint,.002)
@@ -464,7 +469,7 @@ bpy.data.libraries.write(str((root/'modelo'/'Estadio_Central_Independiente.blend
 stad_audit={'anclaje':[sx,sy,.025],'paneles_fachada':shelln,'panos_cupula':36,'altura_cubierta':1.43,'rotulo_curvo':7,'objetos':len(stad_collection.objects),'recursos_externos':0,'trabajo_local_007_editado':False,'integrado_en_el_juego':False,'paseo_de_la_plaza_incluido':False}
 (root/'modelo'/'Estadio_Inspeccion.json').write_text(json.dumps(stad_audit,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
 group='10 Camaras e iluminacion'
-sc.cycles.samples=28 if portable else 24
+sc.cycles.samples=34 if portable else 28
 sc.cycles.use_denoising=not portable
 sc.render.resolution_x=960;sc.render.resolution_y=720;sc.render.resolution_percentage=100
 excluded=[]

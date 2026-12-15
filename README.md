@@ -13,3 +13,7 @@ Es un prototipo visual. Sus caminos y edificios exteriores son mallas, pero no s
 ## V02: completar la silueta y los recorridos
 
 Se añadieron el malecón y el mirador oeste, la cancha ochavada con taludes, siete arcos abiertos bajo el viaducto y una sierra de fondo. Los elementos y las rutas se comparan primero con el fondo de referencia: aún faltan ajustes de escala, relieve, texturas y una prueba de navegación. La captura original y el documento de cotejo por capas se mantienen fuera del repositorio.
+
+## V03: recuperar el campo de entrenamiento
+
+La pradera vuelve a tener talud de tierra y un círculo color crema, sin líneas de fútbol ni bancos. Se usó el contorno medido en la imagen original. Se revisó además el palacio ribereño, el risco oscuro del fondo y el acceso del laboratorio. El puente, sus arcos y la torre de la consola se conservaron: el script compara su huella de geometría y posición antes y después del pase. El original y el cotejo por capas no se incluyen en el repositorio.

@@ -13,12 +13,18 @@
     "12 Viaducto abierto": 35,
     "13 Cancha ochavada": 41,
     "14 Sierra y costa lejana": 2,
-    "10 Camaras e iluminacion": 5
+    "15 Campo de entrenamiento de la referencia": 66,
+    "16 Palacio junto al agua": 23,
+    "17 Risco y castillo del fondo": 10,
+    "18 Remates de laboratorio": 12,
+    "10 Camaras e iluminacion": 6
   },
   "arboles": 136,
   "caminos": 8,
   "dependencias_externas": 0,
-  "revision": 2,
+  "revision": 3,
+  "huella_puente_y_Game_Boy": "3a33ec80c8a01372a188a953bc5d53854b0bd1f7d1d035e79d758aa8e8b59799",
+  "campo_sin_trazado_de_futbol": true,
   "arcos_abiertos": 7,
   "rutas_jugables_verificadas": false,
   "integrado_en_el_juego": false

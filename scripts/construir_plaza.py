@@ -245,6 +245,8 @@ for j,(x,y) in enumerate(((-2.4,-3.4),(1.6,-3.6),(-4.5,-2.7),(-6.9,-2.66),(1.65,
  ell('Farola | poste',x,y,[(.095,.035,.035),(.85,.024,.024)],navy,10);ball('Farola | luz',x,y,.88,(.090,.090,.143),white,2)
 ext=Path(__file__).with_name('detalle_v02.py')
 exec(compile(ext.read_text('utf-8-sig'),str(ext),'exec'),globals())
+ext3=Path(__file__).with_name('referencia_v03.py')
+exec(compile(ext3.read_text('utf-8-sig'),str(ext3),'exec'),globals())
 group='10 Camaras e iluminacion'
 def camera(n,loc,at,size):
  ca=bpy.data.cameras.new(n);o=bpy.data.objects.new(n,ca);collection(group).objects.link(o);o.location=loc;o.rotation_euler=(Vector(at)-o.location).to_track_quat('-Z','Y').to_euler()
@@ -252,6 +254,7 @@ def camera(n,loc,at,size):
 sc.camera=camera('Panoramica desde la bahia',(-1.6,-33,24),(.58,.0,2.17),42.0)
 camera('Plaza desde el acceso',(-4.4,-19,8.8),(1.1,1.13,1.81),32.3)
 bridge_cam=camera('Cotejo del viaducto',(16,-14,7.3),(8.3,1.5,1.35),15.2)
+field_cam=camera('Cotejo del campo de entrenamiento',(13,-16,11.3),(12.09,-3.62,.22),12.8)
 world=bpy.data.worlds.new('Cielo de la isla');world.use_nodes=True;sc.world=world
 world.node_tree.nodes['Background'].inputs[0].default_value=(.51,.64,.82,1);world.node_tree.nodes['Background'].inputs[1].default_value=.44
 d=bpy.data.lights.new('Sol de la tarde','SUN');d.energy=2.3;d.angle=.23;d.color=(1,.92,.78);o=bpy.data.objects.new('Sol de la tarde',d);collection(group).objects.link(o);o.rotation_euler=(.44,-.64,-.42)
@@ -268,7 +271,7 @@ for nm in ('02 Estadio central','03 Laboratorio','04 Torre de la consola','05 Cl
  assert len(C[nm].objects)>6,nm
 assert all(inside(x,y) for x,y in field_outline(fx,fy,4.68,3.04)), 'El campo debe asentarse dentro del terreno'
 assert len([x for x in bpy.data.images if x.source=='FILE' and x.filepath and not x.packed_file])==0
-audit={'colecciones':{c:len(o.objects) for c,o in C.items()},'arboles':len(used),'caminos':len(roads),'dependencias_externas':0,'revision':2,'arcos_abiertos':sum(o.name.startswith('Arco abierto') for o in C['12 Viaducto abierto'].objects),'rutas_jugables_verificadas':False,'integrado_en_el_juego':False}
+audit={'colecciones':{c:len(o.objects) for c,o in C.items()},'arboles':len(used),'caminos':len(roads),'dependencias_externas':0,'revision':3,'huella_puente_y_Game_Boy':original_bridge,'campo_sin_trazado_de_futbol':True,'arcos_abiertos':sum(o.name.startswith('Arco abierto') for o in C['12 Viaducto abierto'].objects),'rutas_jugables_verificadas':False,'integrado_en_el_juego':False}
 (root/'modelo'/'Resumen.json').write_text(json.dumps(audit,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
 sc.render.filepath='//../vistas/Plaza_Inicial.png'
 for win in bpy.context.window_manager.windows:
@@ -280,5 +283,8 @@ bpy.ops.render.render(write_still=True)
 if '--detalle' in cli_args:
  sc.camera=bridge_cam;sc.render.resolution_x=940;sc.render.resolution_y=650
  sc.render.filepath=str((root/'vistas'/'Detalle_Viaducto.png').resolve())
+ bpy.ops.render.render(write_still=True)
+ sc.camera=field_cam
+ sc.render.filepath=str((root/'vistas'/'Detalle_Entrenamiento.png').resolve())
  bpy.ops.render.render(write_still=True)
 print('PLAZA_VALIDADA',json.dumps(audit,ensure_ascii=True))

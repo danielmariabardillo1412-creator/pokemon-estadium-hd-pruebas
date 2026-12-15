@@ -29,11 +29,11 @@ jobs:
         run: |
           mkdir -p salida/terreno
           blender --background salida/modelo/Plaza_Inicial.blend --disable-autoexec --python-exit-code 3 --threads 2 --python scripts/modelar_terreno.py -- "${PWD}/salida/terreno"
-          test -s salida/terreno/Plaza_Terreno_004.blend
+          test -s salida/terreno/Plaza_Terreno_005.blend
           test -s salida/terreno/Terreno_Referencia.png
           test -s salida/terreno/Perspectiva_Tierra_Firme.png
-          test -s salida/terreno/Relieve_Loma.png
-          test -s salida/terreno/Relieve_Terraza_y_Campo.png
+          test -s salida/terreno/Montana_Frente.png
+          test -s salida/terreno/Montana_Lateral.png
           test -s salida/terreno/QA_Terreno.json
           test -s salida/terreno/Costa_Trasera.png
           test -s salida/terreno/Planta_Terreno.png

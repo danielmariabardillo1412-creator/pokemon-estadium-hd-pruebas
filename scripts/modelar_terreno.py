@@ -43,6 +43,23 @@ steep=nd.new('ShaderNodeMapRange');steep.clamp=True
 for key,val in [('From Min',.58),('From Max',.80),('To Min',1.0),('To Max',.0)]:steep.inputs[key].default_value=val
 b.links.new(normz.outputs['Z'],steep.inputs['Value'])
 mix=nd.new('ShaderNodeMixRGB');b.links.new(steep.outputs[0],mix.inputs[0]);b.links.new(ramp.outputs['Color'],mix.inputs[1]);mix.inputs[2].default_value=(.24,.19,.12,1);b.links.new(mix.outputs[0],shader.inputs['Base Color'])
+rock=mat('Afloramiento | arenisca y margas estratificadas',(.29,.215,.126));mats.append(rock)
+rr=rock.node_tree;rn=rr.nodes
+rgeo=rn.new('ShaderNodeNewGeometry');rs=rn.new('ShaderNodeSeparateXYZ');rr.links.new(rgeo.outputs['Position'],rs.inputs[0])
+def calc(op,a,b):
+ nd=rn.new('ShaderNodeMath');nd.operation=op
+ for i,v in enumerate((a,b)):
+  if isinstance(v,(float,int)):nd.inputs[i].default_value=v
+  else:rr.links.new(v,nd.inputs[i])
+ return nd.outputs[0]
+rnoise=rn.new('ShaderNodeTexNoise');rnoise.inputs['Scale'].default_value=2.35;rr.links.new(rgeo.outputs['Position'],rnoise.inputs['Vector'])
+t=calc('ADD',calc('ADD',calc('MULTIPLY',rs.outputs['Z'],25.5),calc('MULTIPLY',rs.outputs['X'],1.95)),calc('MULTIPLY',rnoise.outputs['Fac'],4.25))
+vband=calc('ADD',.5,calc('MULTIPLY',calc('SINE',t,0),.5))
+col=rn.new('ShaderNodeValToRGB')
+for node,pos,color in [(col.color_ramp.elements[0],.10,(.215,.159,.099,1)),(col.color_ramp.elements[1],.86,(.43,.322,.216,1))]:node.position=pos;node.color=color
+rr.links.new(vband,col.inputs[0]);rd=next(n for n in rn if n.type=='BSDF_PRINCIPLED');rr.links.new(col.outputs['Color'],rd.inputs['Base Color'])
+bump=rn.new('ShaderNodeBump');bump.inputs['Strength'].default_value=.31;bump.inputs['Distance'].default_value=.095
+rr.links.new(vband,bump.inputs['Height']);rr.links.new(bump.outputs[0],rd.inputs['Normal'])
 def mesh(n,v,f,mi,materials=mats):
  g=bpy.data.meshes.new(n);g.from_pydata(v,[],f);g.materials.clear()
  for a in materials:g.materials.append(a)
@@ -128,6 +145,27 @@ def H(x,y):
  d=math.sqrt(d2)
  z-=(1-S(.90,1.55,d))*max(0,z-level+.033)
  if d<.78 and level<.16:z=z+(level-.047-z)*(1-S(.40,.81,d))
+ # Exclusive castle mountain pass: original elsewhere, softened limits.
+ a=math.hypot((x+13.66)/4.86,(y-7.40)/3.76)
+ w=1-S(.63,1.0,a)
+ w*=S(.90,1.40,math.hypot((x-left.x)/2.85,(y-left.y)/1.80))
+ if w and '--base-montana' not in sys.argv:
+  # Narrow flatter crown, a hard band on the sunny foreface, a long shoulder to the east.
+  xx=x+13.60; yy=y-7.87
+  cap=math.hypot((xx+.29*yy)/1.50,(yy-.14*xx)/1.13)
+  m=1-S(.72,2.77,math.hypot((xx+.25*yy)/1.51,(yy-.17*xx)/1.37))
+  ramp=G(x,y,-11.89,6.42,2.77,1.46)
+  wall=G(x,y,-14.08,6.51,2.61,.62)
+  ribs=(.17*math.sin(5.17*xx+.55*yy)+.11*math.sin(8.67*xx-1.6*yy)) * G(x,y,-13.75,6.48,2.76,.97)
+  strata=.112*math.sin(11.9*yy+.82*xx)*wall
+  h=.34+3.46*m+.50*ramp+.29*wall+ribs+strata
+  shelf=1-S(.79,1.12,cap)
+  h+=(3.85+.049*xx-.026*yy-h)*shelf
+  # The eastern shoulder reserves room for the original winding access; no path mesh.
+  bend=abs(yy-(-.91+.26*xx+.07*xx*xx))
+  k=(1-S(.16,.53,bend))*S(.95,1.55,xx)*(1-S(3.43,4.35,xx))
+  h=h*(1-k)+(3.55-.47*xx)*k
+  z=z*(1-w)+h*w
  return z
 xy=list(edge);n=len(edge)
 for ix in range(-130,143):
@@ -135,11 +173,22 @@ for ix in range(-130,143):
   x=ix*.42+(iy%2)*.21;y=iy*.42
   if y>17 and (ix%2 or iy%2):continue
   if inside(x,y):xy.append((x,y))
+for ix in range(56):
+ for iy in range(47):
+  x=-18.73+ix*.184;y=3.12+iy*.179
+  if math.hypot((x+13.66)/4.76,(y-7.4)/3.67)<1.02 and inside(x,y):xy.append((x,y))
 xy,_,faces,orig,*_=delaunay_2d_cdt([Vector(v) for v in xy],[(i,(i+1)%n) for i in range(n)],[list(range(n))],1,1e-6)
 lookup={p:i for i,ls in enumerate(orig) for p in ls if p<n}
 assert len(lookup)==n
 v=[(r.x,r.y,H(r.x,r.y)) for r in xy]
-indices=[0 for f in faces]
+indices=[]
+for f in faces:
+ center_f=sum((Vector(v[i]) for i in f),Vector((0,0,0)))/len(f)
+ x,y,z=center_f
+ norm=(Vector(v[f[1]])-Vector(v[f[0]])).cross(Vector(v[f[2]])-Vector(v[f[0]])).normalized()
+ exposure=.69+.09*math.sin(x*3.2+y*2.7)+.035*math.cos(x*6.4)
+ at_scarp=math.hypot((x+13.66)/3.89,(y-7.39)/2.75)<.92 and -18<x<-10.43 and 1.08<z<3.68
+ indices.append(7 if at_scarp and abs(norm.z)<exposure and '--base-montana' not in sys.argv else 0)
 loops=[[lookup[i] for i in range(n)]]
 for dz,offset in [(.21,.045),(.47,.105),(.76,.19),(None,.25)]:
  loop=[]
@@ -189,7 +238,7 @@ for n,(x,y,rx,ry,z) in pads.items():
 s.camera=persp
 s.render.filepath='//Perspectiva_Tierra_Firme.png'
 bpy.context.preferences.filepaths.save_version=0
-bpy.ops.wm.save_as_mainfile(filepath=str(out/'Plaza_Terreno_004.blend'))
+bpy.ops.wm.save_as_mainfile(filepath=str(out/'Plaza_Terreno_005.blend'))
 bpy.ops.render.render(write_still=True)
 s.camera=cam
 s.render.filepath=str(out/'Terreno_Referencia.png')
@@ -254,11 +303,11 @@ dat.ortho_scale=83;s.render.filepath=str(out/'Planta_Terreno.png')
 bpy.ops.render.render(write_still=True)
 # Low-angle inspection views make the unbuilt landforms readable.
 for name,loc,at,scale in [
- ('Relieve_Loma',(-17.8,-1.4,6.0),(-13.1,6.8,1.9),13.1),
- ('Relieve_Terraza_y_Campo',(22,-13,9.1),(12.48,-.55,1.1),18.1)]:
+ ('Montana_Frente',(-16.5,-2.14,6.72),(-13.32,7.15,1.90),11.75),
+ ('Montana_Lateral',(-24.4,7.20,7.0),(-13.32,7.15,1.86),10.75)]:
  detail=createcam(name,loc,at)
  detail.data.type='ORTHO';detail.data.ortho_scale=scale
  s.camera=detail;s.render.filepath=str(out/(name+'.png'))
  s.render.resolution_x=900;s.render.resolution_y=650
  bpy.ops.render.render(write_still=True)
-(out/'QA_Terreno.json').write_text(json.dumps({'malla_cerrada':open_edges==0,'vertices':len(land.data.vertices),'cotas':checks,'huella_puente_igual':original==fingerprint(),'elementos_puente_resguardados':len(bridge),'retaguardia_es_tierra_firme':True,'cotas_de_las_formas':relieve,'sondeos_continuidad_tierra_firme':len(connect),'parcelas_reservadas':parcelas,'puntos_visibles_trazados':sum(0<=u<320 for u,_ in front),'controles_frente_fuera_de_cuadro':sum(not 0<=u<320 for u,_ in front),'puntos_inferidos_trasera':len(rear),'error_max_proyeccion_px':round(max(front_delta),6),'muestras_despiece_tablero':len(clear),'gálibo_mínimo_tablero_suelo':round(min(clear),4)},indent=2),encoding='utf8')
+(out/'QA_Terreno.json').write_text(json.dumps({'malla_cerrada':open_edges==0,'vertices':len(land.data.vertices),'cotas':checks,'huella_puente_igual':original==fingerprint(),'elementos_puente_resguardados':len(bridge),'retaguardia_es_tierra_firme':True,'cotas_de_las_formas':relieve,'caras_estrato_castillo':indices.count(7),'limites_escultura_castillo':[-18.52,-8.80,3.64,11.16],'sondeos_continuidad_tierra_firme':len(connect),'parcelas_reservadas':parcelas,'puntos_visibles_trazados':sum(0<=u<320 for u,_ in front),'controles_frente_fuera_de_cuadro':sum(not 0<=u<320 for u,_ in front),'puntos_inferidos_trasera':len(rear),'error_max_proyeccion_px':round(max(front_delta),6),'muestras_despiece_tablero':len(clear),'gálibo_mínimo_tablero_suelo':round(min(clear),4)},indent=2),encoding='utf8')

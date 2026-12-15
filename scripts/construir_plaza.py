@@ -309,6 +309,55 @@ for j in range(15):
  ob=box('Ventilación | marco bajo',xx,yy,z0,.314,.048,.155,stad_joint,.014)
  ob.rotation_euler.z=a+math.pi/2
 
+# Close-up materials: continuous mineral aggregate and restrained weathering, not a painted wash.
+def mineral_variation(material,base_scale,low,high,rlo,rhi):
+ nt=material.node_tree
+ n=nt.nodes;L=nt.links
+ bs=next(node for node in n if node.type=='BSDF_PRINCIPLED')
+ base=tuple(bs.inputs['Base Color'].default_value[:3])
+ coord=n.new('ShaderNodeTexCoord')
+ broad=n.new('ShaderNodeTexNoise');broad.inputs['Scale'].default_value=base_scale
+ broad.inputs['Detail'].default_value=3.0
+ L.new(coord.outputs['Object'],broad.inputs['Vector'])
+ col=n.new('ShaderNodeValToRGB')
+ col.color_ramp.elements[0].position=.24;col.color_ramp.elements[0].color=(*[c*low for c in base],1)
+ col.color_ramp.elements[1].position=.78;col.color_ramp.elements[1].color=(*[min(1,c*high) for c in base],1)
+ L.new(broad.outputs['Fac'],col.inputs[0]);L.new(col.outputs['Color'],bs.inputs['Base Color'])
+ rng=n.new('ShaderNodeMapRange');rng.inputs['To Min'].default_value=rlo;rng.inputs['To Max'].default_value=rhi
+ L.new(broad.outputs['Fac'],rng.inputs['Value']);L.new(rng.outputs['Result'],bs.inputs['Roughness'])
+for j,m in enumerate(stad_wall):
+ mineral_variation(m,4.2,.89,1.055,.44+.016*j,.68+.012*j)
+mineral_variation(stad_base,5.6,.81,1.09,.63,.88)
+mineral_variation(stad_concrete,6.1,.86,1.06,.61,.83)
+for j,m in enumerate(stad_roof):
+ mineral_variation(m,9.0,.95,1.025,.30+.013*j,.48+.013*j)
+
+# Stone fascia has a drained reveal just above the paving, interrupted at real entrances.
+base_joint=mat('Estadio | sombra del zócalo',(.23,.216,.166),.88)
+collar=[(.335,5.10,4.16),(.366,5.115,4.176),(.401,5.139,4.195)]
+for lo,hi in ((front_axis+.43,math.pi/2-.20),(math.pi/2+.20,front_axis+math.tau-.43)):
+ band_curve('Zócalo | resalte perimetral de drenaje',collar,lo,hi,stad_base,66)
+ wire('Zócalo | ranura de sombra',[point(collar[-1],lo+(hi-lo)*q/66,.005) for q in range(67)],.014,base_joint)
+# Recessed louvers with visible slats, rather than a black decal.
+stad_louvre=mat('Estadio | aletas de ventilación',(.24,.23,.189),.48,.63)
+for j in range(15):
+ a=.09+j*math.tau/15
+ if abs(math.atan2(math.sin(a-front_axis),math.cos(a-front_axis)))<.52:continue
+ for z0 in (.524,.560):
+  xx,yy,_=point((z0,5.28,4.28),a,.047)
+  ob=box('Ventilación | lama horizontal',xx,yy,z0,.233,.014,.017,stad_louvre,.003)
+  ob.rotation_euler.z=a+math.pi/2
+
+# The thin threshold channel and drain have real depth; leave the central entry unobstructed.
+tread=mat('Estadio | acero mate de umbral',(.205,.220,.221),.47,.72)
+cube('Acceso | canal de drenaje encastrado',0,wy-.454,.300,3.54,.079,.011,stad_joint,.003)
+for i in range(44):
+ cube('Acceso | travesaño estrecho de rejilla',(i-21.5)*.079,wy-.453,.309,.021,.067,.008,tread,.002)
+for i in range(5):
+ cube('Servicio posterior | línea antideslizante',0,rear_y+.10+i*.060,.298,1.41,.016,.009,tread,.002)
+cube('Servicio posterior | botonera',.615,rear_y+.095,1.025,.091,.028,.153,tread,.010)
+cube('Servicio posterior | botón bajo relieve',.615,rear_y+.112,1.091,.028,.013,.027,lightglass,.004)
+
 assert shelln==180
 group='03 Laboratorio'
 x,y=-10.87,.74
@@ -466,7 +515,7 @@ if '--detalle' in cli_args:
 stad_collection=C['02 Estadio central']
 assert len(stad_collection.objects)>270
 bpy.data.libraries.write(str((root/'modelo'/'Estadio_Central_Independiente.blend').resolve()),{stad_collection},fake_user=True,compress=True)
-stad_audit={'anclaje':[sx,sy,.025],'paneles_fachada':shelln,'panos_cupula':36,'altura_cubierta':1.43,'rotulo_curvo':7,'objetos':len(stad_collection.objects),'recursos_externos':0,'trabajo_local_007_editado':False,'integrado_en_el_juego':False,'paseo_de_la_plaza_incluido':False}
+stad_audit={'anclaje':[sx,sy,.025],'paneles_fachada':shelln,'panos_cupula':36,'altura_cubierta':1.43,'rotulo_curvo':7,'rejilla_umbral':44,'objetos':len(stad_collection.objects),'recursos_externos':0,'trabajo_local_007_editado':False,'integrado_en_el_juego':False,'paseo_de_la_plaza_incluido':False}
 (root/'modelo'/'Estadio_Inspeccion.json').write_text(json.dumps(stad_audit,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
 group='10 Camaras e iluminacion'
 sc.cycles.samples=34 if portable else 28

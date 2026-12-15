@@ -137,7 +137,7 @@ for z0,m0 in enumerate([stad_base]+stad_wall):
  bump=n.new('ShaderNodeBump');bump.inputs['Strength'].default_value=.14;bump.inputs['Distance'].default_value=.024
  L.new(f.outputs['Fac'],bump.inputs['Height']);L.new(bump.outputs['Normal'],bs.inputs['Normal'])
 # Cut in the shell is a genuine entrance recess, not a row of blue bars stuck to a wall.
-prof=((.33,6.54,4.62),(.87,6.87,4.79),(1.90,6.90,4.81),(2.90,6.76,4.70),(4.06,6.39,4.40),(5.16,5.59,3.91),(5.73,4.68,3.44))
+prof=((.33,6.54,4.62),(.87,6.87,4.79),(1.90,6.90,4.81),(2.90,6.76,4.70),(4.06,6.49,4.40),(5.16,5.70,3.91),(5.73,4.68,3.44))
 front_axis=-math.pi/2
 sectors=32
 theta0=front_axis-math.tau/2
@@ -191,14 +191,14 @@ for j in range(30):
 cpr=[]
 for i in range(20):
  a=math.pi/2*(i/20)
- cpr.append((5.82+1.86*math.sin(a)**.91,max(.13,4.62*math.cos(a)**.91),max(.095,3.43*math.cos(a)**.91)))
+ cpr.append((5.82+2.60*math.sin(a)**1.23,max(.13,4.62*math.cos(a)**.91),max(.095,3.43*math.cos(a)**.91)))
 cpr.insert(0,(5.788,4.65,3.43))
-cpr.append((7.682,.135,.099))
+cpr.append((8.422,.135,.099))
 for j in range(24):
  a=j*math.tau/24;b=(j+1)*math.tau/24
  skin_piece('Cubierta | paño de latón %02d'%j,cpr,a+.0006,b-.0006,stad_roof[(j*13+j//6)%4],.046,7)
  wire('Cubierta | junta fina', [point(r,a,.002) for r in cpr[1:]],.004,stad_seam)
-ell('Cubierta | cierre central a ras',sx,sy,[(7.665,.151,.117),(7.678,.156,.121),(7.697,.102,.077),(7.700,.053,.041)],stad_roof[1],36,True)
+ell('Cubierta | cierre central a ras',sx,sy,[(8.406,.151,.117),(8.419,.156,.121),(8.438,.102,.077),(8.441,.053,.041)],stad_roof[1],36,True)
 band_curve('Cubierta | canalón perimetral',[(5.797,4.65,3.43),(5.824,4.66,3.447),(5.841,4.64,3.43)],0,math.tau,stad_seam,128)
 # Actual recessed vestibule. Jambs and soffit connect the outer shell to a rear row of doors.
 wy=sy-4.70; inner=sy-4.10
@@ -558,7 +558,7 @@ if '--detalle' in cli_args:
 stad_collection=C['02 Estadio central']
 assert len(stad_collection.objects)>270
 bpy.data.libraries.write(str((root/'modelo'/'Estadio_Central_Independiente.blend').resolve()),{stad_collection},fake_user=True,compress=True)
-stad_audit={'anclaje':[sx,sy,.025],'paneles_fachada':shelln,'panos_cupula':24,'altura_cubierta':1.86,'ancho_blanco':13.8,'ancho_cupula':9.3,'rotulo_curvo':7,'rejilla_umbral':44,'panos_vidrio':6,'objetos':len(stad_collection.objects),'recursos_externos':0,'trabajo_local_007_editado':False,'integrado_en_el_juego':False,'paseo_de_la_plaza_incluido':False}
+stad_audit={'anclaje':[sx,sy,.025],'paneles_fachada':shelln,'panos_cupula':24,'altura_cubierta':2.60,'ancho_blanco':13.8,'ancho_cupula':9.3,'rotulo_curvo':7,'rejilla_umbral':44,'panos_vidrio':6,'objetos':len(stad_collection.objects),'recursos_externos':0,'trabajo_local_007_editado':False,'integrado_en_el_juego':False,'paseo_de_la_plaza_incluido':False}
 (root/'modelo'/'Estadio_Inspeccion.json').write_text(json.dumps(stad_audit,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
 group='10 Camaras e iluminacion'
 sc.cycles.samples=34 if portable else 28
@@ -569,9 +569,9 @@ for o in bpy.data.objects:
  if o.type not in {'LIGHT','CAMERA'} and not o.hide_render and o.name not in stad_collection.objects:
   o.hide_render=True;excluded.append(o)
 group='02 Estadio central'
-box('Base neutra solo para la foto',sx,sy,-.10,100,100,.10,mat('Estudio | suelo neutro',(.44,.43,.39),.86),0)
+box('Base neutra solo para la foto',sx,sy,-.10,300,300,.10,mat('Estudio | suelo neutro',(.44,.43,.39),.86),0)
 group='10 Camaras e iluminacion'
-sc.camera=camera('Inspección de fachada',(-9.8,-19.4,10.5),(-.60,2.5,3.60),18.0)
+sc.camera=camera('Inspección de fachada',(-.40,-27.5,8.05),(-.60,2.5,3.56),18.55)
 sc.render.filepath=str((root/'vistas'/'Estadio_Fachada.png').resolve())
 bpy.ops.render.render(write_still=True)
 sc.camera=camera('Inspección del acceso',(-4.2,-11.8,4.05),(-.60,-1.69,1.73),8.90)

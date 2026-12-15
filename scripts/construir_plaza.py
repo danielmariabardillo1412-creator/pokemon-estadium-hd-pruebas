@@ -275,7 +275,7 @@ for x,g in zip((-2.18,-1.56,-.92,-.23,.29,.80,1.62),'STADIUM'):
  ax,ay=5.112,4.095
  y=sy-ay*math.sqrt(1-(x/ax)**2)
  turn=math.atan(ay*x/(ax*ax*math.sqrt(1-(x/ax)**2)))
- for label,offset,bev,thick,material in (('canto',.035,.035,.067,stad_name_edge),('frente',.089,.008,.017,stad_letter)):
+ for label,offset,bev,thick,material in (('canto',.035,.035,.067,stad_name_edge),('frente',.128,.008,.027,stad_letter)):
   o=sign('Nombre | '+g+' '+label,g,sx+x,y-offset,2.17,.944,material)
   o.rotation_euler.z=turn
   o.data.extrude=thick;o.data.bevel_depth=bev

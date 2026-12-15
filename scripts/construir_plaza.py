@@ -185,6 +185,22 @@ for j in range(0,sectors,2):
   rows[-1]=pblend(prof[hi],prof[hi-1],.0015)
   skin_piece('Fachada | panel modular %02d-%02d'%(j,k),rows,a+.0017,b-.0017,stad_wall[(j//2+2*k)%4],.073,14);shelln+=1
 band_curve('Fachada | collar mineral continuo',[(4.995,5.86,4.015),(5.045,5.819,3.988),(5.093,5.772,3.960),(5.122,5.75,3.944)],0,math.tau,stad_rib,144)
+# Two physical junctions: stone course under the shell and pale curb outside
+# the charcoal deck. No change to the deck footprint, plaza or entrance.
+piedra_pie=mat('Estadio | caliza del apoyo',(.66,.625,.535),.76)
+piedra_borde=mat('Estadio | caliza clara de bordillo',(.68,.66,.57),.67)
+for lo,hi in ((front_axis+.43,math.pi/2-.20),(math.pi/2+.20,front_axis+math.tau-.43)):
+ skin_piece('Zócalo | apoyo asentado bajo la fachada',[(.239,6.51,4.59),(.268,6.55,4.628),(.330,6.553,4.638),(.367,6.545,4.635)],lo,hi,piedra_pie,.19,100)
+# At the stadium's approach the curb pinches down into the existing deck.
+for lo,hi in ((front_axis+.27,front_axis+math.tau-.27),):
+ a=lo; b=hi
+ rows=[(.177,8.107,5.375),(.232,8.112,5.38),(.276,8.092,5.36),(.301,8.054,5.329),(.302,7.976,5.253),(.274,7.942,5.218)]
+ curb=skin_piece('Bordillo | canto claro del paseo',rows,a,b,piedra_borde,.055,192)
+ m=len(rows)*193
+ for i,v in enumerate(curb.data.vertices):
+  j=(i%m)%193; u=min(1.,min(j,192-j)/5.)
+  v.co.z=.177+(v.co.z-.177)*(u*u*(3.-2.*u))
+ curb.data.update()
 # Crown and an uninterrupted band above the main access.
 band_curve('Cornisa superior de caliza',[(5.55,5.05,3.73),(5.625,4.91,3.61),(5.69,4.76,3.51),(5.725,4.70,3.45)],0,math.tau,stad_rib,128)
 band_curve('Cámara en sombra bajo la cubierta',[(5.702,4.65,3.42),(5.829,4.65,3.42)],0,math.tau,stad_joint,128)
@@ -602,7 +618,9 @@ if '--detalle' in cli_args:
 stad_collection=C['02 Estadio central']
 assert len(stad_collection.objects)>270
 bpy.data.libraries.write(str((root/'modelo'/'Estadio_Central_Independiente.blend').resolve()),{stad_collection},fake_user=True,compress=True)
-stad_audit={'anclaje':[sx,sy,.025],'paneles_fachada':shelln,'panos_cupula':24,'altura_cubierta':2.60,'ancho_blanco':13.8,'ancho_cupula':9.3,'rotulo_curvo':7,'rejilla_umbral':44,'panos_vidrio':6,'objetos':len(stad_collection.objects),'recursos_externos':0,'trabajo_local_007_editado':False,'integrado_en_el_juego':False,'paseo_de_la_plaza_incluido':False}
+assert sum(o.name.startswith('Zócalo | apoyo asentado') for o in stad_collection.objects)==2
+assert sum(o.name.startswith('Bordillo | canto claro') for o in stad_collection.objects)==1
+stad_audit={'apoyo_perimetral':2,'bordillo_rebajado':True,'anclaje':[sx,sy,.025],'paneles_fachada':shelln,'panos_cupula':24,'altura_cubierta':2.60,'ancho_blanco':13.8,'ancho_cupula':9.3,'rotulo_curvo':7,'rejilla_umbral':44,'panos_vidrio':6,'objetos':len(stad_collection.objects),'recursos_externos':0,'trabajo_local_007_editado':False,'integrado_en_el_juego':False,'paseo_de_la_plaza_incluido':False}
 (root/'modelo'/'Estadio_Inspeccion.json').write_text(json.dumps(stad_audit,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
 group='10 Camaras e iluminacion'
 sc.cycles.samples=34 if portable else 28

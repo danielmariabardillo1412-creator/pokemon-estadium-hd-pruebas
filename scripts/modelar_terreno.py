@@ -1,5 +1,6 @@
 import bpy, math, sys, json, hashlib, bmesh
 from mathutils import Vector
+from bpy_extras.object_utils import world_to_camera_view
 from mathutils.geometry import delaunay_2d_cdt
 from mathutils.bvhtree import BVHTree
 from pathlib import Path
@@ -35,7 +36,13 @@ ramp=nd.new('ShaderNodeValToRGB')
 ramp.color_ramp.elements[0].color=(.185,.27,.078,1)
 ramp.color_ramp.elements[1].color=(.29,.40,.157,1)
 shader=next(n for n in nd if n.type=='BSDF_PRINCIPLED')
-b.links.new(noise.outputs['Fac'],ramp.inputs['Fac']);b.links.new(ramp.outputs['Color'],shader.inputs['Base Color'])
+b.links.new(noise.outputs['Fac'],ramp.inputs['Fac'])
+geom=nd.new('ShaderNodeNewGeometry')
+normz=nd.new('ShaderNodeSeparateXYZ');b.links.new(geom.outputs['Normal'],normz.inputs[0])
+steep=nd.new('ShaderNodeMapRange');steep.clamp=True
+for key,val in [('From Min',.58),('From Max',.80),('To Min',1.0),('To Max',.0)]:steep.inputs[key].default_value=val
+b.links.new(normz.outputs['Z'],steep.inputs['Value'])
+mix=nd.new('ShaderNodeMixRGB');b.links.new(steep.outputs[0],mix.inputs[0]);b.links.new(ramp.outputs['Color'],mix.inputs[1]);mix.inputs[2].default_value=(.24,.19,.12,1);b.links.new(mix.outputs[0],shader.inputs['Base Color'])
 def mesh(n,v,f,mi,materials=mats):
  g=bpy.data.meshes.new(n);g.from_pydata(v,[],f);g.materials.clear()
  for a in materials:g.materials.append(a)
@@ -49,7 +56,8 @@ def screen(u,v,z=None,y=None):
 front=[(-9,190),(9,185),(25,179),(40,175),(49,177),(54,184),(66,192),(81,194),(96,190),(104,188),(114,193),(129,199),(151,201),(172,200),(189,197),(208,190),(220,181),(226,174),(231,178),(245,184),(263,184),(282,180),(299,171),(312,161),(329,155)]
 shore=[tuple(screen(u,v,z=water).xy) for u,v in front]
 # Transition into inland flanks and an inferred rear contour.
-shore += [(23.7,1.8),(21.2,6.8),(16.7,9.3),(11.3,10.6),(5.8,11.0),(-1.7,10.6),(-6.7,11.5),(-11.0,12.0),(-15.9,10.3),(-19.1,7.0),(-21.7,3.8),(-22.8,-1.7)]
+rear=[(23.1,1.7),(21.4,5.25),(18.3,7.8),(15.1,9.2),(12.4,9.30),(9.5,8.92),(6.1,8.55),(3.1,8.92),(.5,9.50),(-3.1,10.39),(-6.8,11.61),(-10.8,12.21),(-14.35,11.91),(-17.40,10.57),(-19.80,8.10),(-21.5,4.90),(-22.35,.90),(-22.55,-1.75)]
+shore += rear
 def length(a,b):return math.hypot(a[0]-b[0],a[1]-b[1])
 def smooth(q):
  res=[]
@@ -73,14 +81,21 @@ spans=[(a,b-a) for a,b in zip(center,center[1:])]
 def H(x,y):
  z=.035+.071*math.sin(x*.29)*math.sin(y*.57)
  z+=2.72*G(x,y,-12.1,7.0,4.35,3.1)
- z+=.55*G(x,y,-8.6,7.95,6.3,2.1)
+ z+=.57*G(x,y,-8.6,7.95,6.3,2.1)
+ z+=.58*G(x,y,-14.5,9.25,4.35,2.72)
+ z+=.44*G(x,y,-5.85,9.30,5.20,1.95)
+ z+=.39*G(x,y,13.55,7.82,3.80,1.54)
+ z-=.26*G(x,y,7.3,8.53,3.40,1.39)
+ z+=.24*G(x,y,-11.15,7.78,4.5,2.59)*math.sin(.97*(x+12.0)+.42*y)
  z+=.47*G(x,y,3.0,-7.2,5.3,2.0)
  z+=.32*G(x,y,5.8,6.2,5.2,2.0)
  e=math.hypot((x-11.42)/3.45,(y-4.01)/2.70)
  z=z+(2.18-z)*(1-S(.57,1.45,e))
  f=math.hypot((x-12.1)/5.08,(y+3.68)/3.37)
  z=z+(.086-z)*(1-S(.70,1.0,f))
- z+=(.40*G(x,y,12.6,-1.0,5.1,1.54)+.20*G(x,y,16.3,-4.05,1.8,3.8))*S(.69,1.4,f)
+ z+=(.62*G(x,y,12.6,-.93,5.15,1.55)+.34*G(x,y,16.05,-3.96,1.80,3.75))*S(.64,1.28,f)
+ z-=.075*G(x,y,7.88,-1.54,1.3,1.62)
+ z+=.13*G(x,y,-14,9.3,4.0,3.4)*math.sin(2.40*y+.44*x)
  for xx,yy,rx,ry in [(-.60,2.5,5.5,4.5),(-10.87,.74,2.7,1.66),(-7.65,-6.03,2.30,1.51)]:
   z=z+(.035-z)*(1-S(.89,1.27,math.hypot((x-xx)/rx,(y-yy)/ry)))
  # Mould only the ground near the protected deck. No node is moved.
@@ -108,7 +123,12 @@ for dz,offset in [(.21,.045),(.47,.105),(.76,.19),(None,.25)]:
   if dz is not None:
    # taper relief to the waterline even when the headland is raised
    zz=(1-dz/.84)*H(x,y)+(dz/.84)*(water-.1)+.035*math.sin(i*.53)
-  loop.append(len(v));v.append((x+dy/L*offset,y-dx/L*offset,zz))
+  # The rear shoreline is inferred: broad rock shelves under the hill,
+  # a softer setback behind the console. Front pixel anchors are unchanged.
+  back=S(6.4,9.5,y)
+  taper=offset*(1+back*(.42+.18*math.sin(x*.70)))
+  if dz is not None:zz+=.046*back*math.sin(x*1.77+y*.88)
+  loop.append(len(v));v.append((x+dy/L*taper,y-dx/L*taper,zz))
  loops.append(loop)
 for k,(a,b) in enumerate(zip(loops,loops[1:])):
  for i in range(n):
@@ -148,7 +168,7 @@ s.render.resolution_x=960;s.render.resolution_y=720;s.render.resolution_percenta
 s.cycles.samples=10
 s.render.filepath='//Terreno_Referencia.png'
 bpy.context.preferences.filepaths.save_version=0
-bpy.ops.wm.save_as_mainfile(filepath=str(out/'Plaza_Terreno_001.blend'))
+bpy.ops.wm.save_as_mainfile(filepath=str(out/'Plaza_Terreno_002.blend'))
 bpy.ops.render.render(write_still=True)
 print('GROUND_AND_BRIDGE',open_edges,len(land.data.vertices),len(bridge),original)
 assert original==fingerprint()
@@ -156,8 +176,41 @@ tree=BVHTree.FromPolygons([p.co.copy() for p in land.data.vertices],[tuple(p.ver
 checks={}
 for name,x,y in [('laboratorio',-10.87,.74),('estadio',-.6,2.5),('palacio',-7.65,-6.03),('campo',12.1,-3.68),('pie_viaducto',2.18,-2.41),('terraza',11.41,4.0),('loma',-12.1,7.0)]:
  p,_,_,_=tree.ray_cast((x,y,10),(0,0,-1));assert p is not None,name;checks[name]=round(p.z,3)
+def terreno(a,b):
+ p,_,_,_=tree.ray_cast((a,b,12),(0,0,-1))
+ return p.z if p is not None else None
+# Sample all stations of the preserved deck at the center and both edges.
+clear=[]
+for i in range(len(center)):
+ for frac in (.0,.5,1.0):
+  p=points[2*i].lerp(points[2*i+1],frac)
+  z=terreno(p.x,p.y)
+  assert z is not None,('puente sin terreno',i,frac)
+  clear.append(p.z-z)
+assert min(clear)>.003, min(clear)
+# Independent numerical check that the front anchors stay in the camera plate.
+front_delta=[]
+for (u,w),(x,y) in zip(front,shore):
+ p=world_to_camera_view(s,cam,Vector((x,y,water)))
+ front_delta.append(math.hypot(u-p.x*320,w-(1-p.y)*240))
+assert max(front_delta)<.03
 for o in bridge:show(o,not o.name.startswith('Pila de puente'))
 s.render.filepath=str(out/'Control_Encaje_Viaducto.png')
 s.cycles.samples=7
 bpy.ops.render.render(write_still=True)
-(out/'QA_Terreno.json').write_text(json.dumps({'malla_cerrada':open_edges==0,'vertices':len(land.data.vertices),'cotas':checks,'huella_puente_igual':original==fingerprint(),'elementos_puente_resguardados':len(bridge),'el_dorso_de_costa_es_inferido':True},indent=2),encoding='utf8')
+for o in bridge:show(o,False)
+for o in tc.objects:
+ if o.name in ('Sierra lejana','Lomas detrás de la isla'):show(o,False)
+ob=bpy.data.objects['Bahia'];ob.scale.y=3.0
+dat=bpy.data.cameras.new('Inspección de la costa trasera')
+cam2=bpy.data.objects.new(dat.name,dat);tc.objects.link(cam2)
+cam2.location=(-5.0,34.,32.)
+cam2.rotation_euler=(Vector((.4,.4,.10))-cam2.location).to_track_quat('-Z','Y').to_euler()
+dat.type='ORTHO';dat.ortho_scale=52.0
+s.camera=cam2;s.render.filepath=str(out/'Costa_Trasera.png')
+bpy.ops.render.render(write_still=True)
+cam2.location=(0,.0,70.)
+cam2.rotation_euler=(Vector((0,.0,0))-cam2.location).to_track_quat('-Z','Y').to_euler()
+dat.ortho_scale=52;s.render.filepath=str(out/'Planta_Terreno.png')
+bpy.ops.render.render(write_still=True)
+(out/'QA_Terreno.json').write_text(json.dumps({'malla_cerrada':open_edges==0,'vertices':len(land.data.vertices),'cotas':checks,'huella_puente_igual':original==fingerprint(),'elementos_puente_resguardados':len(bridge),'el_dorso_de_costa_es_inferido':True,'puntos_visibles_trazados':sum(0<=u<320 for u,_ in front),'controles_frente_fuera_de_cuadro':sum(not 0<=u<320 for u,_ in front),'puntos_inferidos_trasera':len(rear),'error_max_proyeccion_px':round(max(front_delta),6),'muestras_despiece_tablero':len(clear),'gálibo_mínimo_tablero_suelo':round(min(clear),4)},indent=2),encoding='utf8')

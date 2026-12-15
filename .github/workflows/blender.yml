@@ -29,9 +29,11 @@ jobs:
         run: |
           mkdir -p salida/terreno
           blender --background salida/modelo/Plaza_Inicial.blend --disable-autoexec --python-exit-code 3 --threads 2 --python scripts/modelar_terreno.py -- "${PWD}/salida/terreno"
-          test -s salida/terreno/Plaza_Terreno_001.blend
+          test -s salida/terreno/Plaza_Terreno_002.blend
           test -s salida/terreno/Terreno_Referencia.png
           test -s salida/terreno/QA_Terreno.json
+          test -s salida/terreno/Costa_Trasera.png
+          test -s salida/terreno/Planta_Terreno.png
       - uses: actions/upload-artifact@v4
         with:
           name: plaza-editable-y-render

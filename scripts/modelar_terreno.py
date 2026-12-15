@@ -44,9 +44,9 @@ for key,val in [('From Min',.58),('From Max',.80),('To Min',1.0),('To Max',.0)]:
 b.links.new(normz.outputs['Z'],steep.inputs['Value'])
 mix=nd.new('ShaderNodeMixRGB');b.links.new(steep.outputs[0],mix.inputs[0]);b.links.new(ramp.outputs['Color'],mix.inputs[1]);mix.inputs[2].default_value=(.24,.19,.12,1);b.links.new(mix.outputs[0],shader.inputs['Base Color'])
 # Blend stone into turf by location and slope, never by hard triangle borders.
-def mathn(op,a,b):
+def mathn(op,a,second):
  n=nd.new('ShaderNodeMath');n.operation=op
- for i,v in enumerate((a,b)):
+ for i,v in enumerate((a,second)):
   if isinstance(v,(float,int)):n.inputs[i].default_value=v
   else:b.links.new(v,n.inputs[i])
  return n.outputs[0]

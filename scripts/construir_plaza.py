@@ -290,19 +290,50 @@ door_bs.inputs['Transmission Weight'].default_value=.96
 door_bs.inputs['IOR'].default_value=1.46
 door_bs.inputs['Coat Weight'].default_value=.08
 door_bs.inputs['Coat Roughness'].default_value=.14
-# Broad inscription attached letter by letter to the stadium's curved mineral band.
-stad_name_edge=mat('Estadio | canto de las letras',(.63,.74,.78),.34,.34)
-# The measured name spans most of the lower facade, as separate letters on the shell.
-for x0,g in zip((-3.25,-2.20,-1.27,-.23,.55,1.36,2.61),'STADIUM'):
- x=x0*1.32+.34
+# Seven independently editable cut letters, measured with the historic sign as
+# a size guide. No screenshot texture or machine-specific font in the build.
+trazos={
+ 'S': [[(.92,.86),(.79,1),(.26,1),(.10,.91),(.03,.78),(.03,.65),(.12,.54),(.29,.47),(.66,.38),(.73,.32),(.73,.25),(.66,.19),(.30,.19),(.16,.27),(0,.12),(.18,0),(.72,0),(.91,.10),(.98,.25),(.97,.37),(.88,.49),(.71,.55),(.32,.65),(.27,.70),(.27,.76),(.34,.81),(.66,.81),(.77,.74)]],
+ 'T': [[(0,.82),(.36,.82),(.36,0),(.64,0),(.64,.82),(1,.82),(1,1),(0,1)]],
+ 'A': [[(0,0),(.21,0),(.30,.20),(.70,.20),(.79,0),(1,0),(.61,1),(.39,1)],[(.37,.38),(.50,.73),(.63,.38)]],
+ 'D': [[(0,0),(.56,0),(.76,.07),(.90,.20),(.97,.33),(1,.49),(.97,.66),(.91,.79),(.77,.93),(.56,1),(0,1)],[(.24,.19),(.51,.19),(.64,.24),(.72,.33),(.76,.49),(.72,.65),(.64,.77),(.51,.81),(.24,.81)]],
+ 'I': [[(.12,0),(.88,0),(.88,1),(.12,1)]],
+ 'U': [[(0,1),(0,.31),(.06,.16),(.18,.05),(.35,0),(.65,0),(.82,.05),(.94,.16),(1,.31),(1,1),(.75,1),(.75,.34),(.71,.25),(.63,.20),(.37,.20),(.29,.25),(.25,.34),(.25,1)]],
+ 'M': [[(0,0),(.23,0),(.23,.66),(.45,.32),(.55,.32),(.77,.66),(.77,0),(1,0),(1,1),(.76,1),(.50,.60),(.24,1),(0,1)]],
+}
+canto_letras=mat('Estadio | canto azul grisáceo del rótulo',(.36,.48,.54),.43,.30)
+cara_letras=mat('Estadio | esmalte azul del rótulo',(.065,.208,.345),.34,.26)
+def letra_recortada(g,ancho,alto,mundo,rot):
+ d=bpy.data.curves.new('Perfil macizo '+g,'CURVE')
+ d.dimensions='2D';d.fill_mode='BOTH';d.extrude=.108;d.bevel_depth=.019;d.bevel_resolution=3
+ for i,coords in enumerate(trazos[g]):
+  q=list(coords)
+  area=sum(x*ny-y*nx for (x,y),(nx,ny) in zip(q,q[1:]+q[:1]))
+  if (area>0)!=(i==0):q.reverse()
+  line=d.splines.new('POLY');line.points.add(len(q)-1)
+  for v,(x,y) in zip(line.points,q):v.co=((x-.5)*ancho,y*alto,0,1)
+  line.use_cyclic_u=True
+ tmp=bpy.data.objects.new('Perfil provisional '+g,d);C[group].objects.link(tmp)
+ dg=bpy.context.evaluated_depsgraph_get();bpy.context.view_layer.update()
+ md=bpy.data.meshes.new_from_object(tmp.evaluated_get(dg),depsgraph=dg)
+ bpy.data.objects.remove(tmp,do_unlink=True);bpy.data.curves.remove(d)
+ o=bpy.data.objects.new('Nombre | '+g+' en relieve',md);C[group].objects.link(o)
+ md.materials.append(canto_letras);md.materials.append(cara_letras)
+ ztop=max(v.co.z for v in md.vertices)
+ for poly in md.polygons:
+  if poly.center.z>ztop-.023 and poly.normal.z>.78:poly.material_index=1
+ o.location=mundo;o.rotation_euler=rot
+ return o
+# Letter boundaries relative to the measured width. Different glyph widths
+# preserve the silhouette and spacing instead of forcing equal font advances.
+for g,(x1,x2) in zip('STADIUM',((122,129.7),(130.5,138.3),(139.1,147.2),(148,156.3),(157.0,160.8),(161.7,169.8),(170.6,179.1))):
+ scale=13.8/90
+ x=((x1+x2)/2-150)*scale
  ax,ay=6.82,4.79
  y=sy-ay*math.sqrt(1-(x/ax)**2)
  turn=math.atan(ay*x/(ax*ax*math.sqrt(1-(x/ax)**2)))
- for label,offset,bev,thick,material in (('canto',.085,.035,.100,stad_name_edge),('frente',.192,.012,.038,stad_letter)):
-  o=sign('Nombre | '+g+' '+label,g,sx+x,y-offset,2.16,1.65,material)
-  o.rotation_euler.x=math.radians(76);o.rotation_euler.z=turn
-  o.scale.x=1.20
-  o.data.extrude=thick;o.data.bevel_depth=bev
+ ancho=(x2-x1)*scale/math.cos(turn)*(.974 if g not in 'SM' else 1.)
+ letra_recortada(g,ancho,(1.58 if g not in 'SU' else 1.61),(sx+x,y-.116,2.34),(math.radians(78),0,turn))
 # Bring the foyer opening into the oval shell, with lateral shell returns.
 for side in (-1,1):
  lo,hi=sorted((front_axis+side*.293,front_axis+side*.402))
@@ -448,6 +479,7 @@ def modelar_pie(p):
  return p
 bpy.context.view_layer.update()
 for item in list(C['02 Estadio central'].objects):
+ if item.name.startswith('Nombre | '):continue
  if item.type=='MESH':
   wm=item.matrix_world.copy()
   inv=wm.inverted_safe()

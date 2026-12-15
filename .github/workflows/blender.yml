@@ -25,6 +25,13 @@ jobs:
           test -s salida/modelo/Plaza_Inicial.blend
           test -s salida/vistas/Plaza_Inicial.png
           test -s salida/modelo/Resumen.json
+      - name: Preparar y comprobar la capa del terreno
+        run: |
+          mkdir -p salida/terreno
+          blender --background salida/modelo/Plaza_Inicial.blend --disable-autoexec --python-exit-code 3 --threads 2 --python scripts/modelar_terreno.py -- "${PWD}/salida/terreno"
+          test -s salida/terreno/Plaza_Terreno_001.blend
+          test -s salida/terreno/Terreno_Referencia.png
+          test -s salida/terreno/QA_Terreno.json
       - uses: actions/upload-artifact@v4
         with:
           name: plaza-editable-y-render

@@ -499,7 +499,10 @@ for entry in list(C['02 Estadio central'].objects):
 # Grow only the upper mineral shell; keep the vestibule and terrace on their datum.
 # The measured roof keeps its own physical curve and is translated as one piece.
 def estadio_cota(z):
- return z + max(0., min(z,5.82)-2.26)*.29
+ q=min(z,5.82)-2.26
+ e=.18
+ h=0. if q<=-e else q if q>=e else (q+e)*(q+e)/(4.*e)
+ return z+.29*h
 # One horizontal-radius curve for the whole side, rather than a straight upper
 # wall stuck to a separate taper. Original shoulder elevation and roof stay put.
 # Profile fitted to the visible lateral trace at nine heights, using a single
@@ -513,15 +516,42 @@ def radio_curvo(z):
   if za<=z<=zb:
    h=zb-za; u=(z-za)/h;u2=u*u;u3=u2*u
    return (2*u3-3*u2+1)*ra+(u3-2*u2+u)*h*pend_lateral[i]+(-2*u3+3*u2)*rb+(u3-u2)*h*pend_lateral[i+1]
+# Loft of horizontal ellipses: an X meridian drawn from the visible contour
+# and a continuous Y meridian inferred under an oval-body assumption.
+# The opening is a separate inset, so its jambs and sign remain protected.
+def suavizar(t):
+ t=max(0.,min(1.,t))
+ return t*t*t*(10.+t*(-15.+6.*t))
+def fondo_abombado(z):
+ if z<=2.63:
+  t=max(0.,min(1.,(2.63-z)/2.30))
+  return 4.82-.32*t*t
+ t=min(1.,(z-2.63)/(5.565-2.63))
+ return 4.82-1.11*t*t-.27*t**4
 def modelar_pie(p):
- if p.z>=5.16:return p
- z=max(prof[0][0],p.z); old=prof[0][1]
+ if p.z>=5.565:return p
+ z=max(prof[0][0],p.z); oldx,oldy=prof[0][1:]
  for a,b in zip(prof,prof[1:]):
   if a[0]<=z<=b[0]:
-   old=pblend(a,b,(z-a[0])/(b[0]-a[0]))[1];break
+   _,oldx,oldy=pblend(a,b,(z-a[0])/(b[0]-a[0]));break
  rel=p.x-sx
- f=max(0.,min(1.,(abs(rel)-2.9)/3.45));f=f*f*(3.-2.*f)
- p.x+=(1 if rel>=0. else -1)*f*(radio_curvo(p.z)-old)
+ f=suavizar((abs(rel)-2.9)/3.45)
+ if p.z<5.565:
+  # Gradually transfer from the measured lower shoulder to a single continuously
+  # curving upper meridian; avoid a nearly linear series of upper-radius segments.
+  t=max(0.,min(1.,(p.z-2.52)/(5.565-2.52)))
+  xalto=6.91-1.62*t**1.60-.61*t**11
+  mezcla=suavizar((p.z-2.03)/.74)
+  medido=radio_curvo(p.z) if p.z<5.16 else oldx
+  p.x+=(1 if rel>=0. else -1)*f*((1.-mezcla)*medido+mezcla*xalto-oldx)
+ # At the very top the mineral moldings are continuous with the existing neck.
+ # Blend the small remaining depth offset into that fixed junction.
+ cierre=1.-suavizar((p.z-5.31)/.255)
+ syrel=(p.y-sy)/oldy
+ if syrel<0.:
+  protector=1.-(1.-suavizar((p.z-2.72)/.90))*(1.-suavizar((abs(rel)-2.3)/2.8))
+ else:protector=1.
+ p.y+=syrel*(fondo_abombado(p.z)-oldy)*protector*cierre
  return p
 bpy.context.view_layer.update()
 for item in list(C['02 Estadio central'].objects):

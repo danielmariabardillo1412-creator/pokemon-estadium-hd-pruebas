@@ -281,7 +281,7 @@ for x0,g in zip((-3.25,-2.20,-1.27,-.23,.55,1.36,2.61),'STADIUM'):
  for label,offset,bev,thick,material in (('canto',.079,.024,.100,stad_name_edge),('frente',.192,.009,.038,stad_letter)):
   o=sign('Nombre | '+g+' '+label,g,sx+x,y-offset,2.20,1.63,material)
   o.rotation_euler.x=math.radians(76);o.rotation_euler.z=turn
-  o.scale.x=1.20;o.data.offset=.012
+  o.scale.x=1.20
   o.data.extrude=thick;o.data.bevel_depth=bev
 # Bring the foyer opening into the oval shell, with lateral shell returns.
 for side in (-1,1):

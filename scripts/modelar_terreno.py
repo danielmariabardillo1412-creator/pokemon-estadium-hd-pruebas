@@ -56,7 +56,10 @@ def screen(u,v,z=None,y=None):
 front=[(-9,190),(9,185),(25,179),(40,175),(49,177),(54,184),(66,192),(81,194),(96,190),(104,188),(114,193),(129,199),(151,201),(172,200),(189,197),(208,190),(220,181),(226,174),(231,178),(245,184),(263,184),(282,180),(299,171),(312,161),(329,155)]
 shore=[tuple(screen(u,v,z=water).xy) for u,v in front]
 # Transition into inland flanks and an inferred rear contour.
-rear=[(23.1,1.7),(21.4,5.25),(18.3,7.8),(15.1,9.2),(12.4,9.30),(9.5,8.92),(6.1,8.55),(3.1,8.92),(.5,9.50),(-3.1,10.39),(-6.8,11.61),(-10.8,12.21),(-14.35,11.91),(-17.40,10.57),(-19.80,8.10),(-21.5,4.90),(-22.35,.90),(-22.55,-1.75)]
+rear=[(23.55,1.65),(32.3,5.4),(39.0,12.2),(42.4,18.3),(47.4,25.8),(53.0,37.0),(57.0,51.0),(51.0,62.0),(24.0,66.0),(.0,67.0),(-26.0,65.0),(-47.0,58.0),(-51.0,45.0),(-47.5,32.0),(-41.0,22.0),(-34.0,13.3),(-29.0,6.6),(-25.5,1.1),(-23.1,-2.5)]
+# Reserve pad locations against the visible massing, not the previous island perimeter.
+left=screen(12,104,z=.76); right=screen(302,77,z=1.09)
+pads={'edificio_detras_del_laboratorio':(left.x,left.y,2.85,1.80,.76),'edificio_detras_de_Game_Boy':(right.x,right.y,3.55,2.25,1.09)}
 shore += rear
 def length(a,b):return math.hypot(a[0]-b[0],a[1]-b[1])
 def smooth(q):
@@ -80,17 +83,28 @@ center=[(a+b)*.5 for a,b in zip(points[::2],points[1::2])]
 spans=[(a,b-a) for a,b in zip(center,center[1:])]
 def H(x,y):
  z=.035+.071*math.sin(x*.29)*math.sin(y*.57)
- z+=2.72*G(x,y,-12.1,7.0,4.35,3.1)
- z+=.57*G(x,y,-8.6,7.95,6.3,2.1)
+ # The castle has a proper shoulder in the hillside, not a separate rock pile.
+ z+=3.21*G(x,y,-13.10,7.47,4.50,3.25)
  z+=.58*G(x,y,-14.5,9.25,4.35,2.72)
- z+=.44*G(x,y,-5.85,9.30,5.20,1.95)
- z+=.39*G(x,y,13.55,7.82,3.80,1.54)
- z-=.26*G(x,y,7.3,8.53,3.40,1.39)
- z+=.24*G(x,y,-11.15,7.78,4.5,2.59)*math.sin(.97*(x+12.0)+.42*y)
- z+=.47*G(x,y,3.0,-7.2,5.3,2.0)
- z+=.32*G(x,y,5.8,6.2,5.2,2.0)
- e=math.hypot((x-11.42)/3.45,(y-4.01)/2.70)
- z=z+(2.18-z)*(1-S(.57,1.45,e))
+ z+=.50*G(x,y,-5.85,9.30,5.20,2.20)
+ z+=.23*G(x,y,-11.15,7.78,4.5,2.59)*math.sin(.97*(x+12.0)+.42*y)
+ z+=.13*G(x,y,-14,9.3,4.0,3.4)*math.sin(2.40*y+.44*x)
+ K=math.hypot((x+13.22)/1.52,(y-7.67)/1.18)
+ z=z+(3.32-z)*(1-S(.65,1.33,K))
+ z+=.57*G(x,y,3.0,-7.2,5.3,2.)
+ e=math.hypot((x-(11.70+.14*(y-4.1)))/3.96,(y-4.24)/3.14)
+ z=z+(2.167-z)*(1-S(.55,1.32,e))
+ z+=.66*G(x,y,14.4,8.55,6.0,3.5)
+ # Contiguous foothills and two mountain runs, integrated in the land mesh.
+ z+=S(9.1,23.5,y)*(.42+.70*G(x,y,2,20,23,10))
+ z+=3.55*G(x,y,-16.3,21.4,7.0,4.65)+2.25*G(x,y,-6.8,24.3,9.1,6.8)
+ z+=4.68*G(x,y,2.8,24.8,8.6,6.3)+3.19*G(x,y,15.2,23.7,7.7,6.1)
+ z+=5.92*G(x,y,-13.8,34.4,11.4,6.65)+7.31*G(x,y,9.5,35.6,13.4,8.1)
+ z+=4.0*G(x,y,28,40.5,12.5,8.2)+3.2*G(x,y,-32.1,36.0,13.6,6.9)
+ z+=S(12,20,y)*(.55*math.sin(x*.31+y*.63)+.25*math.sin(x*.96-y*.42))*G(x,y,0,26,38,19)
+ for xa,ya,rx,ry,h in pads.values():
+  p=math.hypot((x-xa)/rx,(y-ya)/ry)
+  z=z+(h-z)*(1-S(.83,1.45,p))
  f=math.hypot((x-12.1)/5.08,(y+3.68)/3.37)
  z=z+(.086-z)*(1-S(.70,1.0,f))
  z+=(.62*G(x,y,12.6,-.93,5.15,1.55)+.34*G(x,y,16.05,-3.96,1.80,3.75))*S(.64,1.28,f)
@@ -105,9 +119,10 @@ def H(x,y):
  if d<.78 and level<.16:z=z+(level-.047-z)*(1-S(.40,.81,d))
  return z
 xy=list(edge);n=len(edge)
-for ix in range(-58,61):
- for iy in range(-25,32):
+for ix in range(-130,143):
+ for iy in range(-30,163):
   x=ix*.42+(iy%2)*.21;y=iy*.42
+  if y>17 and (ix%2 or iy%2):continue
   if inside(x,y):xy.append((x,y))
 xy,_,faces,orig,*_=delaunay_2d_cdt([Vector(v) for v in xy],[(i,(i+1)%n) for i in range(n)],[list(range(n))],1,1e-6)
 lookup={p:i for i,ls in enumerate(orig) for p in ls if p<n}
@@ -147,28 +162,26 @@ def low_islet(u,v,rx,ry):
  ff.extend((tuple(range(25,-1,-1)),tuple(range(52,78))))
  mesh('Islote bajo en la bahía',vv,ff,[5]*26+[6]*26+[5,0])
 low_islet(244,208,1.07,.62)
-for label,y,base,peaks,col in [
- ('Sierra lejana',16.6,88,[(0,65),(32,64),(64,56),(92,59),(126,60),(152,62),(167,58),(187,66),(221,73),(253,67),(288,64),(320,59)],(.30,.39,.39)),
- ('Lomas detrás de la isla',13.5,94,[(0,79),(32,77),(65,66),(89,73),(109,71),(143,78),(175,80),(193,76),(220,85),(246,75),(276,72),(307,73),(320,70)],(.245,.352,.245))]:
- p=[(-50,peaks[0][1])]+peaks+[(370,peaks[-1][1])]
- crest=[]
- for (a,b),(c,d) in zip(p,p[1:]):
-  for j in range(10):
-   t=j/10;v=(1-math.cos(t*math.pi))/2
-   crest.append((a+(c-a)*t,b+(d-b)*v))
- rings=[]
- for k in range(3):
-  for u,w in crest:
-   dest=screen(u,w,y=y)
-   z=max(water+.34,dest.z) if k==1 else water+.015
-   rings.append((dest.x,y+(-2.2,0,3)[k],z))
- mm=len(crest); ff=[(k*mm+i,k*mm+i+1,(k+1)*mm+i+1,(k+1)*mm+i) for k in range(2) for i in range(mm-1)]
- mesh(label,rings,ff,[0]*len(ff),[mat(label,col)])
 s.render.resolution_x=960;s.render.resolution_y=720;s.render.resolution_percentage=100
 s.cycles.samples=10
-s.render.filepath='//Terreno_Referencia.png'
+def createcam(n,loc,at):
+ data=bpy.data.cameras.new(n)
+ ob=bpy.data.objects.new(n,data);tc.objects.link(ob)
+ ob.location=loc
+ ob.rotation_euler=(Vector(at)-ob.location).to_track_quat('-Z','Y').to_euler()
+ return ob
+persp=createcam('Perspectiva de la costa y la sierra',(-1.6,-40.0,12.5),(.1,6.6,1.8))
+persp.data.type='PERSP';persp.data.lens=32.6;persp.data.clip_end=245.
+for n,(x,y,rx,ry,z) in pads.items():
+ em=bpy.data.objects.new(n.replace('_',' ').capitalize(),None)
+ tc.objects.link(em);em.location=(x,y,z+.065);em.empty_display_type='CUBE';em.empty_display_size=1;em.scale=(rx,ry,.05);em.color=(1,.66,.17,1);em.hide_set(True)
+s.camera=persp
+s.render.filepath='//Perspectiva_Tierra_Firme.png'
 bpy.context.preferences.filepaths.save_version=0
-bpy.ops.wm.save_as_mainfile(filepath=str(out/'Plaza_Terreno_002.blend'))
+bpy.ops.wm.save_as_mainfile(filepath=str(out/'Plaza_Terreno_003.blend'))
+bpy.ops.render.render(write_still=True)
+s.camera=cam
+s.render.filepath=str(out/'Terreno_Referencia.png')
 bpy.ops.render.render(write_still=True)
 print('GROUND_AND_BRIDGE',open_edges,len(land.data.vertices),len(bridge),original)
 assert original==fingerprint()
@@ -194,6 +207,14 @@ for (u,w),(x,y) in zip(front,shore):
  p=world_to_camera_view(s,cam,Vector((x,y,water)))
  front_delta.append(math.hypot(u-p.x*320,w-(1-p.y)*240))
 assert max(front_delta)<.03
+def support(name,x,y,rx,ry,h):
+ zs=[terreno(x+u*rx,y+v*ry) for u in (-.68,0,.68) for v in (-.48,0,.48)]
+ assert all(z is not None for z in zs),(name,zs)
+ return {'x':round(x,2),'y':round(y,2),'cota':round(sum(zs)/len(zs),3),'desnivel':round(max(zs)-min(zs),3),'reserva_completa':True}
+parcelas={name:support(name,*pad) for name,pad in pads.items()}
+for name,q in parcelas.items():assert q['desnivel']<.16,(name,q)
+connect=[terreno(x,y) for x in (-17,-10,-3,4,11,18) for y in range(7,43)]
+assert all(z is not None and z>water+.18 for z in connect),[(i,z) for i,z in enumerate(connect) if z is None or z<=water+.18]
 for o in bridge:show(o,not o.name.startswith('Pila de puente'))
 s.render.filepath=str(out/'Control_Encaje_Viaducto.png')
 s.cycles.samples=7
@@ -204,13 +225,13 @@ for o in tc.objects:
 ob=bpy.data.objects['Bahia'];ob.scale.y=3.0
 dat=bpy.data.cameras.new('Inspección de la costa trasera')
 cam2=bpy.data.objects.new(dat.name,dat);tc.objects.link(cam2)
-cam2.location=(-5.0,34.,32.)
-cam2.rotation_euler=(Vector((.4,.4,.10))-cam2.location).to_track_quat('-Z','Y').to_euler()
-dat.type='ORTHO';dat.ortho_scale=52.0
+cam2.location=(32.0,2.,43.)
+cam2.rotation_euler=(Vector((.4,13.5,.75))-cam2.location).to_track_quat('-Z','Y').to_euler()
+dat.type='ORTHO';dat.ortho_scale=73.0
 s.camera=cam2;s.render.filepath=str(out/'Costa_Trasera.png')
 bpy.ops.render.render(write_still=True)
-cam2.location=(0,.0,70.)
-cam2.rotation_euler=(Vector((0,.0,0))-cam2.location).to_track_quat('-Z','Y').to_euler()
-dat.ortho_scale=52;s.render.filepath=str(out/'Planta_Terreno.png')
+cam2.location=(0,13.,95.)
+cam2.rotation_euler=(Vector((0,13.,0))-cam2.location).to_track_quat('-Z','Y').to_euler()
+dat.ortho_scale=83;s.render.filepath=str(out/'Planta_Terreno.png')
 bpy.ops.render.render(write_still=True)
-(out/'QA_Terreno.json').write_text(json.dumps({'malla_cerrada':open_edges==0,'vertices':len(land.data.vertices),'cotas':checks,'huella_puente_igual':original==fingerprint(),'elementos_puente_resguardados':len(bridge),'el_dorso_de_costa_es_inferido':True,'puntos_visibles_trazados':sum(0<=u<320 for u,_ in front),'controles_frente_fuera_de_cuadro':sum(not 0<=u<320 for u,_ in front),'puntos_inferidos_trasera':len(rear),'error_max_proyeccion_px':round(max(front_delta),6),'muestras_despiece_tablero':len(clear),'gálibo_mínimo_tablero_suelo':round(min(clear),4)},indent=2),encoding='utf8')
+(out/'QA_Terreno.json').write_text(json.dumps({'malla_cerrada':open_edges==0,'vertices':len(land.data.vertices),'cotas':checks,'huella_puente_igual':original==fingerprint(),'elementos_puente_resguardados':len(bridge),'retaguardia_es_tierra_firme':True,'sondeos_continuidad_tierra_firme':len(connect),'parcelas_reservadas':parcelas,'puntos_visibles_trazados':sum(0<=u<320 for u,_ in front),'controles_frente_fuera_de_cuadro':sum(not 0<=u<320 for u,_ in front),'puntos_inferidos_trasera':len(rear),'error_max_proyeccion_px':round(max(front_delta),6),'muestras_despiece_tablero':len(clear),'gálibo_mínimo_tablero_suelo':round(min(clear),4)},indent=2),encoding='utf8')

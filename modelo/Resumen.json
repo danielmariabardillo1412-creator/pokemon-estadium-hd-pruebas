@@ -9,11 +9,17 @@
     "07 Palacio y torre del fondo": 43,
     "08 Plaza y recorridos": 49,
     "09 Arboles y mobiliario": 288,
-    "10 Camaras e iluminacion": 4
+    "11 Muros de costa, caminos y accesos": 190,
+    "12 Viaducto abierto": 35,
+    "13 Cancha ochavada": 41,
+    "14 Sierra y costa lejana": 2,
+    "10 Camaras e iluminacion": 5
   },
   "arboles": 136,
-  "caminos": 7,
+  "caminos": 8,
   "dependencias_externas": 0,
+  "revision": 2,
+  "arcos_abiertos": 7,
   "rutas_jugables_verificadas": false,
   "integrado_en_el_juego": false
 }

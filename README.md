@@ -9,3 +9,7 @@ Primer modelo editable de una isla de selección de modos. Conserva la lectura d
 - **GitHub Actions:** el flujo «Blender de la plaza inicial» reconstruye la escena y deja un archivo editable y el render como artefacto. No necesita acceso a un PC personal ni a archivos locales.
 
 Es un prototipo visual. Sus caminos y edificios exteriores son mallas, pero no se han probado colisiones con un personaje ni se ha integrado en el juego.
+
+## V02: completar la silueta y los recorridos
+
+Se añadieron el malecón y el mirador oeste, la cancha ochavada con taludes, siete arcos abiertos bajo el viaducto y una sierra de fondo. Los elementos y las rutas se comparan primero con el fondo de referencia: aún faltan ajustes de escala, relieve, texturas y una prueba de navegación. La captura original y el documento de cotejo por capas se mantienen fuera del repositorio.

@@ -2,8 +2,8 @@ import bpy, math, sys, json, random
 from pathlib import Path
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
-A=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
-root=Path(A[0]) if A else Path.cwd()
+cli_args=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
+root=Path(cli_args[0]) if cli_args else Path.cwd()
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc=bpy.context.scene
 F=math
@@ -95,12 +95,12 @@ def walk(n,center,w,material=path,border=True,hill=None):
  roads.append(p)
  return p
 # One continuous outline with the two southern headlands.
-box('Bahia',0,0,-.96,160,160,.12,ocean,0)
+box('Bahia',0,-32,-.96,160,116,.12,ocean,0)
 N=112
 outline=[]
 for i in range(N):
  a=i*math.tau/N
- R=1+.069*math.cos(3*a-.45)+.048*math.sin(5*a+.70)+.024*math.cos(8*a)+.20*math.exp(-((math.atan2(math.sin(a+.43),math.cos(a+.43)))/.39)**2)
+ R=1+.069*math.cos(3*a-.45)+.048*math.sin(5*a+.70)+.024*math.cos(8*a)+.26*math.exp(-((math.atan2(math.sin(a+.43),math.cos(a+.43)))/.39)**2)
  outline.append((17.0*R*math.cos(a),.25+10.5*R*math.sin(a)))
 rings=[]
 for zz,sx,offset in ((-.86,1.035,-.028),(-.49,1.009,.030),(-.12,1.,.017),(.03,.985,.007)):
@@ -136,7 +136,7 @@ box('Alero del acceso',sx,sy-4.39,1.05,3.79,.88,.112,trim)
 for i in range(5):box('Acceso acristalado del estadio',sx+(i-2)*.61,sy-4.36,.27,.54,.111,.79,glz,.03)
 sign('Rotulo Stadium','STADIUM',sx,sy-4.23,1.32,.76,navy)
 group='03 Laboratorio'
-x,y=-10.4,.74
+x,y=-10.87,.74
 box('Laboratorio | basamento',x,y,.04,5.16,3.24,.22,trim)
 box('Laboratorio | volumen bajo',x,y,.22,4.87,2.87,1.09,turq)
 box('Laboratorio | segundo nivel',x,y+.12,1.25,4.44,2.60,.69,white)
@@ -148,7 +148,7 @@ ball('Observatorio | cupula',x-.49,y+.26,2.56,(.91,.91,.83),white,3)
 ringpath('Observatorio | junta',x-.49,y+.26,2.42,.90,.90,.027,turq,48)
 sign('Rotulo laboratorio','LABORATORIO',x,y-1.32,1.48,.35,navy)
 group='04 Torre de la consola'
-gx,gy=10.4,4.97
+gx,gy=11.45,4.97
 ell('Terraza elevada de la consola',gx,gy,[(.02,3.4,2.60),(.48,3.15,2.53),(1.44,2.70,2.11),(2.02,2.20,1.84),(2.12,2.26,1.88)],sand,44)
 ell('Suelo circular superior',gx,gy,[(2.07,2.18,1.81),(2.19,2.18,1.81)],path,42)
 box('Consola | apoyo',gx,gy,2.19,2.46,1.10,.23,trim)
@@ -172,7 +172,7 @@ kiosk('Pabellon amarillo',5.55,-6.59,.78,white,gold,True)
 kiosk('Cabina violeta',2.45,-6.97,.78,purple,navy,True)
 sign('Rotulo minijuegos','MINIJUEGOS',2.7,-8.13,.089,.42,navy,True)
 group='06 Cancha exterior'
-fx,fy=11.14,-3.44
+fx,fy=11.97,-3.50
 ell('Cesped de la cancha',fx,fy,[(.045,4.55,3.06),(.115,4.61,3.11),(.162,4.43,2.95)],green,60)
 ringpath('Borde de la cancha',fx,fy,.17,4.46,3.01,.066,wood,N=64)
 ringpath('Circulo de la cancha',fx,fy,.17,1.18,1.18,.023,line,N=56)
@@ -202,11 +202,11 @@ for i,(x,y,r,h) in enumerate(((-11,6.61,1.04,2.67),(-10.22,6.39,.75,2.02),(-11.6
 group='08 Plaza y recorridos'
 ell('Plaza central',-.65,-2.62,[(.04,4.27,2.54),(.092,4.27,2.54)],path,72)
 for r in (1.0,1.08):ringpath('Incrustacion de la plaza',-.65,-2.61,.099,r,r,.016,trim)
-walk('Avenida lateral al laboratorio',[(-.74,-2.62,.105),(-5.43,-2.22,.10),(-8.57,-1.80,.105),(-10.41,-.75,.11)],1.25)
+walk('Avenida lateral al laboratorio',[(-.74,-2.62,.105),(-5.43,-2.22,.10),(-8.57,-1.80,.105),(-10.87,-.75,.11)],1.25)
 walk('Paseo a minijuegos',[(-.65,-3.61,.105),(-.31,-4.37,.102),(2.82,-5.79,.102),(3.41,-7.16,.104),(5.5,-7.99,.105)],.88)
 walk('Paseo a palacio',[(-2.87,-3.00,.103),(-5.30,-3.73,.106),(-6.60,-5.04,.101),(-7.59,-4.80,.104)],1.09)
 walk('Paseo perimetral al campo',[(1.33,-2.41,.10),(4.20,-2.17,.106),(6.61,-2.0,.102),(8.03,-1.93,.105)],.98)
-ramp=walk('Puente ascendente a la Game Boy',[(2.18,-2.41,.104),(4.85,-1.90,.32),(6.87,-.25,.78),(8.62,2.09,1.40),(9.52,3.57,2.15),(10.36,4.00,2.202)],1.45)
+ramp=walk('Puente ascendente a la Game Boy',[(2.18,-2.41,.104),(4.85,-1.90,.32),(6.87,-.25,.78),(8.99,2.09,1.43),(10.30,3.57,2.15),(11.41,4.00,2.202)],1.45)
 for i in (15,23,31,40,47):
  a=ramp[i]
  box('Pila de puente',a.x,a.y,.012,.50,.49,a.z-.058,trim,.08)
@@ -221,7 +221,7 @@ hilltree=BVHTree.FromPolygons([v.co.copy() for v in hillobj.data.vertices],[tupl
 walk('Camino blanco del castillo',[(-12.0,2.15,.10),(-13.2,3.8,.10),(-13.62,5.17,.10),(-12.93,6.10,.10),(-12.20,6.40,.10),(-11.85,5.79,.10)],.73,hill=hilltree)
 walk('Entrada desde el paseo de mar',[(-13.,-4.80,.105),(-10.30,-4.28,.102),(-6.29,-3.52,.101),(-2.19,-3.30,.104)],1.40)
 group='09 Arboles y mobiliario'
-pads=[(sx,sy,5.7,4.75),(-10.4,.74,2.9,1.9),(gx,gy,3.55,2.7),(fx,fy,4.7,3.28),(-10.8,6.51,4.48,3.04),(-7.65,-6.03,2.3,1.69),(-.65,-2.62,4.42,2.7),(.7,-5.34,1.62,1.45),(3.65,-4.55,1.49,1.32),(5.55,-6.59,1.0,.85),(2.45,-6.97,1.03,.91)]
+pads=[(sx,sy,5.7,4.75),(-10.87,.74,2.9,1.9),(gx,gy,3.55,2.7),(fx,fy,4.7,3.28),(-10.8,6.51,4.48,3.04),(-7.65,-6.03,2.3,1.69),(-.65,-2.62,4.42,2.7),(.7,-5.34,1.62,1.45),(3.65,-4.55,1.49,1.32),(5.55,-6.59,1.0,.85),(2.45,-6.97,1.03,.91)]
 def inside(x,y):
  parity=False
  for (xa,ya),(xb,yb) in zip(outline,outline[1:]+outline[:1]):
@@ -243,29 +243,32 @@ for j in range(1150):
  if len(used)>=136:break
 for j,(x,y) in enumerate(((-2.4,-3.4),(1.6,-3.6),(-4.5,-2.7),(-6.9,-2.66),(1.65,-.95),(4.59,-2.43),(7.57,-.47),(-9.0,-2.46))):
  ell('Farola | poste',x,y,[(.095,.035,.035),(.85,.024,.024)],navy,10);ball('Farola | luz',x,y,.88,(.090,.090,.143),white,2)
+ext=Path(__file__).with_name('detalle_v02.py')
+exec(compile(ext.read_text('utf-8-sig'),str(ext),'exec'),globals())
 group='10 Camaras e iluminacion'
 def camera(n,loc,at,size):
  ca=bpy.data.cameras.new(n);o=bpy.data.objects.new(n,ca);collection(group).objects.link(o);o.location=loc;o.rotation_euler=(Vector(at)-o.location).to_track_quat('-Z','Y').to_euler()
  ca.type='ORTHO';ca.ortho_scale=size;return o
-sc.camera=camera('Panoramica desde la bahia',(-1.6,-33,24),(.51,.0,1.85),42.4)
+sc.camera=camera('Panoramica desde la bahia',(-1.6,-33,24),(.58,.0,2.17),42.0)
 camera('Plaza desde el acceso',(-4.4,-19,8.8),(1.1,1.13,1.81),32.3)
+bridge_cam=camera('Cotejo del viaducto',(16,-14,7.3),(8.3,1.5,1.35),15.2)
 world=bpy.data.worlds.new('Cielo de la isla');world.use_nodes=True;sc.world=world
 world.node_tree.nodes['Background'].inputs[0].default_value=(.51,.64,.82,1);world.node_tree.nodes['Background'].inputs[1].default_value=.44
 d=bpy.data.lights.new('Sol de la tarde','SUN');d.energy=2.3;d.angle=.23;d.color=(1,.92,.78);o=bpy.data.objects.new('Sol de la tarde',d);collection(group).objects.link(o);o.rotation_euler=(.44,-.64,-.42)
 d=bpy.data.lights.new('Reflejo de la bahia','AREA');d.energy=990;d.shape='DISK';d.size=24;d.color=(.74,.84,1);o=bpy.data.objects.new('Reflejo de la bahia',d);collection(group).objects.link(o);o.location=(6,-17,13);o.rotation_euler=(-o.location).to_track_quat('-Z','Y').to_euler()
 sc.render.engine='CYCLES'
-portable='--portable' in A
+portable='--portable' in cli_args
 sc.cycles.samples=24 if portable else 10
 sc.cycles.use_denoising=not portable
-sc.render.resolution_x=1120;sc.render.resolution_y=800;sc.render.resolution_percentage=100
+sc.render.resolution_x=1120;sc.render.resolution_y=840;sc.render.resolution_percentage=100
 sc.view_settings.view_transform='AgX';sc.view_settings.exposure=-.08
 bpy.context.preferences.filepaths.save_version=0
 for folder in ('modelo','vistas'):(root/folder).mkdir(exist_ok=True,parents=True)
 for nm in ('02 Estadio central','03 Laboratorio','04 Torre de la consola','05 Club de minijuegos','06 Cancha exterior'):
  assert len(C[nm].objects)>6,nm
-assert all(inside(fx+4.73*math.cos(j*math.tau/88),fy+3.18*math.sin(j*math.tau/88)) for j in range(88)), 'El campo debe asentarse dentro del terreno'
+assert all(inside(x,y) for x,y in field_outline(fx,fy,4.68,3.04)), 'El campo debe asentarse dentro del terreno'
 assert len([x for x in bpy.data.images if x.source=='FILE' and x.filepath and not x.packed_file])==0
-audit={'colecciones':{c:len(o.objects) for c,o in C.items()},'arboles':len(used),'caminos':len(roads),'dependencias_externas':0,'rutas_jugables_verificadas':False,'integrado_en_el_juego':False}
+audit={'colecciones':{c:len(o.objects) for c,o in C.items()},'arboles':len(used),'caminos':len(roads),'dependencias_externas':0,'revision':2,'arcos_abiertos':sum(o.name.startswith('Arco abierto') for o in C['12 Viaducto abierto'].objects),'rutas_jugables_verificadas':False,'integrado_en_el_juego':False}
 (root/'modelo'/'Resumen.json').write_text(json.dumps(audit,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
 sc.render.filepath='//../vistas/Plaza_Inicial.png'
 for win in bpy.context.window_manager.windows:
@@ -274,4 +277,8 @@ for win in bpy.context.window_manager.windows:
 bpy.ops.wm.save_as_mainfile(filepath=str((root/'modelo'/'Plaza_Inicial.blend').resolve()))
 sc.render.filepath=str((root/'vistas'/'Plaza_Inicial.png').resolve())
 bpy.ops.render.render(write_still=True)
+if '--detalle' in cli_args:
+ sc.camera=bridge_cam;sc.render.resolution_x=940;sc.render.resolution_y=650
+ sc.render.filepath=str((root/'vistas'/'Detalle_Viaducto.png').resolve())
+ bpy.ops.render.render(write_still=True)
 print('PLAZA_VALIDADA',json.dumps(audit,ensure_ascii=True))

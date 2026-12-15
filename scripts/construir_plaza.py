@@ -502,9 +502,11 @@ def estadio_cota(z):
  return z + max(0., min(z,5.82)-2.26)*.29
 # One horizontal-radius curve for the whole side, rather than a straight upper
 # wall stuck to a separate taper. Original shoulder elevation and roof stay put.
-perfil_lateral=((.26,5.52),(.40,5.81),(.82,6.54),(1.54,6.82),(2.14,6.88),(2.73,6.91),(3.10,6.84),(3.55,6.67),(4.06,6.49),(5.16,5.70))
+# Profile fitted to the visible lateral trace at nine heights, using a single
+# smooth meridian so matching the trace does not create scattered ridges.
+perfil_lateral=((.26,5.30),(.40,5.57),(.82,6.31),(1.54,6.71),(2.14,6.85),(2.73,6.91),(3.10,6.72),(3.55,6.53),(4.06,6.28),(4.55,5.99),(5.16,5.70))
 sec_lateral=[(rb-ra)/(zb-za) for (za,ra),(zb,rb) in zip(perfil_lateral,perfil_lateral[1:])]
-pend_lateral=[sec_lateral[0]]+[2*a*b/(a+b) if a*b>0. else 0. for a,b in zip(sec_lateral,sec_lateral[1:])]+[(4.68-5.70)/(5.73-5.16)]
+pend_lateral=[sec_lateral[0]]+[2*a*b/(a+b) if a*b>0. else 0. for a,b in zip(sec_lateral,sec_lateral[1:])]+[-.89]
 def radio_curvo(z):
  z=max(perfil_lateral[0][0],min(z,perfil_lateral[-1][0]))
  for i,((za,ra),(zb,rb)) in enumerate(zip(perfil_lateral,perfil_lateral[1:])):

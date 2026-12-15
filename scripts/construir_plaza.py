@@ -117,8 +117,8 @@ ell('Islote de la bahia',7,-11.25,[(-.86,1.38,.6),(-.74,1.28,.53),(-.65,.91,.44)
 group='02 Estadio central'
 sx,sy=-.60,2.50
 stad_base=mat('Estadio | basamento de caliza mate',(.56,.546,.458),.81)
-stad_wall=[mat('Estadio | panel mineral %02d'%j,(.82+.003*j,.789+.003*j,.658+.004*j),.51+.025*j) for j in range(4)]
-stad_rib=mat('Estadio | nervios de hormigon blanco',(.86,.821,.699),.61)
+stad_wall=[mat('Estadio | panel mineral %02d'%j,(.932+.004*j,.907+.004*j,.814+.004*j),.43+.012*j) for j in range(4)]
+stad_rib=mat('Estadio | nervios de hormigon blanco',(.925,.895,.807),.54)
 stad_joint=mat('Estadio | juntas a sombra',(.128,.134,.103),.84)
 stad_metal=mat('Estadio | aluminio anodizado',(.163,.19,.207),.31,.72)
 stad_letter=mat('Estadio | letras en azul profundo',(.035,.18,.395),.30,.31)
@@ -403,7 +403,11 @@ def mineral_variation(material,base_scale,low,high,rlo,rhi):
  rng=n.new('ShaderNodeMapRange');rng.inputs['To Min'].default_value=rlo;rng.inputs['To Max'].default_value=rhi
  L.new(broad.outputs['Fac'],rng.inputs['Value']);L.new(rng.outputs['Result'],bs.inputs['Roughness'])
 for j,m in enumerate(stad_wall):
- mineral_variation(m,4.2,.89,1.055,.44+.016*j,.68+.012*j)
+ mineral_variation(m,4.2,.963,1.024,.40+.012*j,.58+.012*j)
+ bs=next(node for node in m.node_tree.nodes if node.type=='BSDF_PRINCIPLED')
+ bs.inputs['Specular IOR Level'].default_value=.31
+ bs.inputs['Coat Weight'].default_value=.14
+ bs.inputs['Coat Roughness'].default_value=.36
 mineral_variation(stad_base,5.6,.81,1.09,.63,.88)
 mineral_variation(stad_concrete,6.1,.86,1.06,.61,.83)
 for j,m in enumerate(stad_roof):
